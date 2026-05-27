@@ -1,8 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-import { env } from '../config/env.js';
 import logger from './logger.js';
-
-const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
+import { insertReminder, updateReminderStatus, getPendingReminders } from './db.js';
 
 export interface Reminder {
   id?: string;
@@ -16,18 +13,14 @@ export interface Reminder {
 const activeTimers = new Map<string, NodeJS.Timeout>();
 
 export async function addReminder(reminder: Reminder) {
-  const { data, error } = await supabase
-    .from('reminders')
-    .insert([reminder])
-    .select();
-
-  if (error) {
-    logger.error(error, 'Failed to add reminder to Supabase');
-    throw error;
-  }
+  const newReminder = insertReminder({
+    user_jid: reminder.user_jid,
+    text: reminder.text,
+    due_at: reminder.due_at,
+    status: reminder.status || 'PENDING'
+  });
   
-  const newReminder = data[0];
-  logger.info({ reminderId: newReminder.id, dueAt: newReminder.due_at }, 'Reminder persisted to Supabase');
+  logger.info({ reminderId: newReminder.id, dueAt: newReminder.due_at }, 'Reminder persisted to SQLite');
   return newReminder;
 }
 
@@ -70,10 +63,9 @@ async function triggerReminder(sock: any, reminder: Reminder) {
       text: `🚨 *STRICT REMINDER*\n\n${reminder.text}\n\nAction required.`
     });
 
-    await supabase
-      .from('reminders')
-      .update({ status: 'SENT' })
-      .eq('id', reminder.id);
+    if (reminder.id) {
+      updateReminderStatus(reminder.id, 'SENT');
+    }
       
     logger.info({ id: reminder.id }, 'Pro-Scheduler: Success. Reminder marked as SENT.');
   } catch (err) {
@@ -87,20 +79,21 @@ async function triggerReminder(sock: any, reminder: Reminder) {
 export async function startupReminderSweep(sock: any) {
   logger.info('Pro-Scheduler: Running startup sweep...');
   
-  const { data, error } = await supabase
-    .from('reminders')
-    .select('*')
-    .eq('status', 'PENDING');
-
-  if (error) {
-    logger.error(error, 'Pro-Scheduler: Startup sweep failed');
-    return;
-  }
-
-  if (data && data.length > 0) {
-    logger.info({ count: data.length }, 'Pro-Scheduler: Found pending tasks. Rescheduling...');
-    for (const reminder of data) {
-      scheduleReminder(sock, reminder);
+  try {
+    const data = getPendingReminders();
+    if (data && data.length > 0) {
+      logger.info({ count: data.length }, 'Pro-Scheduler: Found pending tasks. Rescheduling...');
+      for (const reminder of data) {
+        scheduleReminder(sock, {
+          id: reminder.id,
+          user_jid: reminder.user_jid,
+          text: reminder.text,
+          due_at: reminder.due_at,
+          status: reminder.status
+        });
+      }
     }
+  } catch (err) {
+    logger.error(err, 'Pro-Scheduler: Startup sweep failed');
   }
 }

@@ -2,12 +2,9 @@ import cron from 'node-cron';
 import { state } from './state.js';
 import logger from './logger.js';
 import { env } from '../config/env.js';
-import { astraCalendar } from './google.js';
-import { createClient } from '@supabase/supabase-js';
-import Groq from 'groq-sdk';
-
-const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
-const groq = new Groq({ apiKey: env.GROQ_API_KEY });
+import { wopsclawCalendar } from './google.js';
+import { getPendingReminders, getMemories } from './db.js';
+import { getChatCompletion } from './ai.js';
 
 export function setupProactiveTasks() {
   // 1. Morning Briefing: 9:00 AM IST (3:30 AM UTC)
@@ -28,24 +25,18 @@ async function sendMorningBrief() {
 
   try {
     // A. Gather Data
-    const calendar = await astraCalendar('', 'list').catch(() => 'No calendar data');
+    const calendar = await wopsclawCalendar('', 'list').catch(() => 'No calendar data');
     
-    const { data: reminders } = await supabase
-      .from('reminders')
-      .select('text')
-      .eq('status', 'PENDING')
-      .limit(5);
-
-    const { data: memories } = await supabase
-      .from('memories')
-      .select('content')
-      .eq('type', 'COMMITMENT')
-      .order('created_at', { ascending: false })
-      .limit(5);
+    const reminders = getPendingReminders().slice(0, 5);
+    
+    const memories = getMemories(jid)
+      .filter(m => m.type === 'COMMITMENT')
+      .sort((a, b) => new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime())
+      .slice(0, 5);
 
     // B. AI Synthesis
     const prompt = `
-      You are Astra EA. Generate a concise, stoic Morning Intelligence Brief for your executive.
+      You are Wopsclaw EA. Generate a concise, stoic Morning Intelligence Brief for your executive.
       
       DATA:
       - Calendar: ${calendar}
@@ -67,12 +58,7 @@ async function sendMorningBrief() {
       Keep it brief and high-impact.
     `;
 
-    const completion = await groq.chat.completions.create({
-      messages: [{ role: 'user', content: prompt }],
-      model: 'llama-3.3-70b-versatile',
-    });
-
-    const brief = completion.choices[0].message.content;
+    const brief = await getChatCompletion([{ role: 'user', content: prompt }], false);
     if (brief) {
       await sock.sendMessage(jid, { text: brief });
       logger.info('Morning brief sent successfully');

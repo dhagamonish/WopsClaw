@@ -1,9 +1,7 @@
 import { google } from 'googleapis';
 import { env } from '../config/env.js';
 import logger from './logger.js';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
+import { getGoogleTokens, saveGoogleTokens } from './db.js';
 
 const oauth2Client = new google.auth.OAuth2(
   env.GOOGLE_CLIENT_ID,
@@ -20,29 +18,27 @@ const SCOPES = [
 ];
 
 /**
- * Loads tokens from Supabase
+ * Loads tokens from SQLite
  */
-async function loadTokens() {
-  const { data, error } = await supabase
-    .from('google_tokens')
-    .select('tokens')
-    .eq('user_id', 'astra_owner')
-    .single();
+export async function loadTokens() {
+  return getGoogleTokens('wopsclaw_owner');
+}
 
-  if (error || !data) return null;
-  return data.tokens;
+export async function isGoogleAuthorized(): Promise<boolean> {
+  const tokens = await loadTokens();
+  return !!tokens;
 }
 
 /**
- * Saves tokens to Supabase
+ * Saves tokens to SQLite
  */
 export async function saveTokens(tokens: any) {
-  const { error } = await supabase
-    .from('google_tokens')
-    .upsert({ user_id: 'astra_owner', tokens, updated_at: new Date().toISOString() });
-  
-  if (error) logger.error(error, 'Failed to save Google tokens to Supabase');
-  else logger.info('Google tokens saved to Supabase');
+  try {
+    saveGoogleTokens(tokens, 'wopsclaw_owner');
+    logger.info('Google tokens saved to SQLite');
+  } catch (err) {
+    logger.error(err, 'Failed to save Google tokens to SQLite');
+  }
 }
 
 export function getAuthUrl() {
@@ -53,7 +49,7 @@ export function getAuthUrl() {
   });
 }
 
-export async function astraGmail(query: string, action: string = 'search', details?: any) {
+export async function wopsclawGmail(query: string, action: string = 'search', details?: any) {
   const tokens = await loadTokens();
   if (!tokens) throw new Error('Google account not connected');
   
@@ -102,7 +98,7 @@ export async function astraGmail(query: string, action: string = 'search', detai
   return "Action not yet supported.";
 }
 
-export async function astraCalendar(query: string, action: string = 'list', details?: any) {
+export async function wopsclawCalendar(query: string, action: string = 'list', details?: any) {
   const tokens = await loadTokens();
   if (!tokens) throw new Error('Google account not connected');
   
@@ -134,7 +130,7 @@ export async function astraCalendar(query: string, action: string = 'list', deta
       calendarId: 'primary',
       requestBody: {
         summary: details.summary,
-        description: details.description || 'Created by Astra EA',
+        description: details.description || 'Created by Wopsclaw EA',
         start: { dateTime: details.startTime, timeZone: 'UTC' },
         end: { dateTime: details.endTime, timeZone: 'UTC' },
       },
@@ -147,17 +143,17 @@ export async function astraCalendar(query: string, action: string = 'list', deta
 
 import { Readable } from 'stream';
 
-export async function astraDrive(fileName: string, mimeType: string, buffer: Buffer) {
+export async function wopsclawDrive(fileName: string, mimeType: string, buffer: Buffer) {
   const tokens = await loadTokens();
   if (!tokens) throw new Error('Google account not connected');
   
   oauth2Client.setCredentials(tokens);
   const drive = google.drive({ version: 'v3', auth: oauth2Client });
 
-  // 1. Find or Create "Astra Vault" folder
+  // 1. Find or Create "Wopsclaw Vault" folder
   let folderId = '';
   const folderRes = await drive.files.list({
-    q: "name = 'Astra Vault' and mimeType = 'application/vnd.google-apps.folder'",
+    q: "name = 'Wopsclaw Vault' and mimeType = 'application/vnd.google-apps.folder'",
     fields: 'files(id)'
   });
 
@@ -166,7 +162,7 @@ export async function astraDrive(fileName: string, mimeType: string, buffer: Buf
   } else {
     const folder = await drive.files.create({
       requestBody: {
-        name: 'Astra Vault',
+        name: 'Wopsclaw Vault',
         mimeType: 'application/vnd.google-apps.folder'
       },
       fields: 'id'

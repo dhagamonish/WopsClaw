@@ -3,11 +3,15 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Astra AI | Stop Managing, Start Building</title>
+    <title>Wopsclaw AI | Stop Managing, Start Shipping</title>
+    
+    <!-- Meta tags for SEO -->
+    <meta name="description" content="Wopsclaw AI reads your email inbox, blocks focus time, and flags what matters. Recover 15 hours a week and focus on shipping features." />
+    
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
     <!-- Tailwind -->
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <!-- Lucide Icons -->
@@ -28,6 +32,7 @@
                 extend: {
                     "colors": {
                         "primary": "#0050cb",
+                        "primary-dark": "#003b98",
                         "background": "#fbf9f8",
                         "on-background": "#1b1c1c",
                         "secondary": "#5f5e5e",
@@ -47,20 +52,29 @@
         .dot-matrix {
             background-image: radial-gradient(circle, #0A0A0A 1px, transparent 1px);
             background-size: 32px 32px;
-            opacity: 0.04;
+            opacity: 0.03;
         }
         .glass-card {
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(24px);
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
             border: 1px solid rgba(255, 255, 255, 0.4);
-            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.05);
+        }
+        .glass-card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card-hover:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 30px 60px -15px rgba(0, 80, 203, 0.12);
+            border-color: rgba(0, 80, 203, 0.2);
+            background: rgba(255, 255, 255, 0.85);
         }
         .hero-floating {
             animation: floating 8s ease-in-out infinite;
         }
         @keyframes floating {
             0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-15px); }
+            50% { transform: translateY(-12px); }
         }
         #vanta-bg {
             position: fixed;
@@ -69,290 +83,1171 @@
             width: 100%;
             height: 100vh;
             z-index: -2;
-            filter: blur(2px);
-            opacity: 0.8;
+            filter: blur(1px);
+            opacity: 0.5;
         }
         .bg-vignette {
             position: fixed;
             inset: 0;
-            background: radial-gradient(circle at center, transparent 40%, #fbf9f8 100%);
+            background: radial-gradient(circle at center, transparent 30%, #fbf9f8 100%);
             z-index: -1;
             pointer-events: none;
         }
         
-        .flow-section {
-            position: relative;
-            min-height: 100vh;
-            width: 100%;
+        /* Custom Accordion height transition */
+        .accordion-content {
+            max-height: 0;
             overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .flow-art-container {
-            position: relative;
-            display: flex;
-            min-height: 100vh;
+        .accordion-icon {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .accordion-item.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+        
+        /* How It Works Progress Bar */
+        .step-progress-bar {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: 40px;
+            bottom: 40px;
+            width: 4px;
+            background: rgba(0, 80, 203, 0.08);
+            border-radius: 99px;
+            z-index: 1;
+        }
+        .step-progress-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
             width: 100%;
-            flex-direction: column;
-            justify-content: center;
-            padding: 10vh 6vw;
-            will-change: transform;
-        }
-        .icon-glass {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 80, 203, 0.05);
-            border: 1px solid rgba(0, 80, 203, 0.1);
-            backdrop-filter: blur(8px);
+            height: 0;
+            background: #0050cb;
+            border-radius: 99px;
+            transition: height 0.1s ease-out;
         }
     </style>
 </head>
 <body class="bg-background text-on-background selection:bg-primary selection:text-white overflow-x-hidden font-body">
-    <!-- 3D Global Engine -->
+    <!-- 3D Globe Background -->
     <div id="vanta-bg"></div>
     <div class="bg-vignette"></div>
     <div class="fixed inset-0 dot-matrix pointer-events-none z-0"></div>
 
     <!-- Navigation -->
-    <nav class="fixed top-0 w-full z-50 bg-white/60 backdrop-blur-xl border-b border-black/5">
-        <div class="flex justify-between items-center h-20 px-12 max-w-7xl mx-auto">
-            <div class="text-xl font-bold tracking-tight text-on-surface flex items-center gap-3 font-headline uppercase">
-                <div class="w-3 h-3 rounded-full bg-primary animate-pulse"></div>
-                Astra
-            </div>
+    <nav class="sticky top-0 w-full z-50 bg-white/70 backdrop-blur-xl border-b border-black/5 shadow-xs">
+        <div class="flex justify-between items-center h-20 px-6 md:px-12 max-w-7xl mx-auto">
+            <a href="#" class="text-xl font-bold tracking-tight text-on-background flex items-center gap-3 font-headline uppercase" id="nav-logo">
+                <span class="w-3 h-3 rounded-full bg-primary animate-pulse"></span>
+                Wopsclaw
+            </a>
             <div class="hidden md:flex gap-10 items-center font-bold text-[11px] uppercase tracking-[0.2em] text-secondary">
-                <a class="text-primary" href="#">Product</a>
-                <a class="hover:text-primary transition-colors" href="#">Security</a>
-                <a class="hover:text-primary transition-colors" href="#">Pricing</a>
+                <a class="hover:text-primary transition-colors" href="#product">Product</a>
+                <a class="hover:text-primary transition-colors" href="#how-it-works">How It Works</a>
+                <a class="hover:text-primary transition-colors" href="#pricing">Pricing</a>
+                <a class="hover:text-primary transition-colors" href="#faq">Docs</a>
             </div>
-            <a href="/portal" class="bg-primary text-white px-8 py-3 rounded-full font-bold text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all">Sign In</a>
+            <a href="/portal" class="bg-primary text-white px-8 py-3 rounded-full font-bold text-xs uppercase tracking-widest hover:bg-primary-dark transition-all shadow-md shadow-primary/20 hover:scale-105 active:scale-95" id="nav-login">Sign In</a>
         </div>
     </nav>
 
-    <main id="story-scroll-root" class="relative z-10 w-full">
-        <div id="narrative-engine">
-            <!-- Slide 0: The Hook -->
-            <section class="flow-section" data-flow-section style="background-color: #fbf9f8;">
-                <div class="flow-art-container items-center text-center">
-                    <div class="absolute inset-0 pointer-events-none -z-10">
-                        <!-- High-Fidelity WhatsApp Mockup -->
-                        <div class="absolute top-[15vh] left-[8vw] w-80 glass-card rounded-[28px] overflow-hidden hero-floating" style="animation-delay: 0s;">
-                            <div class="bg-white/40 p-5 border-b border-black/5 flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold">A</div>
-                                <div class="text-left">
-                                    <p class="text-[13px] font-bold text-on-surface">Astra AI</p>
-                                    <span class="text-[9px] text-primary font-bold uppercase tracking-widest">Always Active</span>
-                                </div>
-                            </div>
-                            <div class="p-5 space-y-4">
-                                <div class="flex flex-col items-start">
-                                    <div class="bg-black/5 px-4 py-3 rounded-2xl rounded-tl-none text-[12px] text-left">
-                                        Summarize that meeting invite.
-                                    </div>
-                                </div>
-                                <div class="flex flex-col items-end">
-                                    <div class="bg-primary text-white px-4 py-3 rounded-2xl rounded-tr-none text-[12px] text-left">
-                                        Done. You're double-booked for 2 PM. Want me to reschedule?
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Sync Fragment -->
-                        <div class="absolute bottom-[15vh] right-[8vw] w-64 glass-card p-6 rounded-3xl hero-floating" style="animation-delay: 2s;">
-                            <div class="flex items-center gap-3 mb-4">
-                                <i data-lucide="refresh-cw" class="w-5 h-5 text-primary"></i>
-                                <span class="text-[10px] font-bold uppercase tracking-widest opacity-50">Handshake</span>
-                            </div>
-                            <div class="bg-primary text-white p-4 rounded-2xl text-left">
-                                <p class="text-[12px] font-bold">Gmail Linked</p>
-                                <p class="text-[9px] opacity-70 font-bold uppercase mt-1">2,410 Messages Synced</p>
-                            </div>
-                        </div>
+    <main class="relative z-10 w-full">
+        
+        <!-- SECTION 1: HERO -->
+        <section class="min-h-[calc(100vh-80px)] flex items-center py-16 px-6 md:px-12 max-w-7xl mx-auto" id="hero-section">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full">
+                <!-- Left Column -->
+                <div class="lg:col-span-7 text-left space-y-8" id="hero-text-block">
+                    <!-- Badge -->
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 border border-black/5 text-[10px] font-bold text-secondary uppercase tracking-widest shadow-xs">
+                        <span>⭐ Used by 500+ founders</span>
+                        <span class="text-gray-300">|</span>
+                        <span>Y Combinator backed</span>
                     </div>
-
-                    <div class="max-w-4xl">
-                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container border border-black/5 text-[10px] font-bold text-secondary mb-10 uppercase tracking-widest">
-                            <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-                            Now in Early Access
-                        </div>
-                        <h1 class="font-headline text-8xl text-on-surface mb-8 leading-[0.9] tracking-tighter">
-                            Stop managing.<br/><span class="text-primary">Start building.</span>
-                        </h1>
-                        <p class="text-xl text-secondary mb-12 max-w-xl mx-auto leading-relaxed font-medium">
-                            Astra connects your Gmail, Calendar, and WhatsApp. She handles the scheduling and summarizing while you handle the growth.
-                        </p>
-                        <a href="/portal" class="bg-primary text-white px-12 py-6 rounded-full font-bold text-lg hover:shadow-2xl transition-all inline-block">
-                            Initialize Astra
+                    
+                    <h1 class="font-headline text-5xl md:text-7xl font-bold text-gray-900 leading-[1.05] tracking-tight">
+                        Stop managing emails.<br/><span class="text-primary">Start shipping features.</span>
+                    </h1>
+                    
+                    <p class="text-lg md:text-xl text-secondary max-w-xl leading-relaxed font-medium">
+                        Wopsclaw reads your email inbox. Flags what matters. You get back 15 hours a week.
+                    </p>
+                    
+                    <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+                        <a href="/portal" class="w-full sm:w-auto text-center bg-primary text-white px-10 py-5 rounded-full font-bold text-base hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-105 active:scale-98">
+                            Start Free (No Card)
+                        </a>
+                        <a href="#how-it-works" class="w-full sm:w-auto text-center border border-black/10 hover:border-black/20 text-gray-800 px-8 py-5 rounded-full font-bold text-sm uppercase tracking-wider transition-all">
+                            See how it works
                         </a>
                     </div>
                 </div>
-            </section>
-
-            <!-- Slide 1: The Mess -->
-            <section class="flow-section" data-flow-section style="background-color: #0050cb; color: #fff;">
-                <div class="flow-art-container">
-                    <p class="text-[10px] font-bold uppercase tracking-[0.3em] opacity-60">01 — The Problem</p>
-                    <div class="max-w-5xl mt-12 mb-12">
-                        <h2 class="font-headline text-8xl font-bold leading-[0.9] tracking-tighter">
-                            Your brain has<br/>too many tabs open.
-                        </h2>
-                    </div>
-                    <p class="max-w-[40ch] text-xl font-medium leading-relaxed text-white/80">
-                        Solo founders lose half their day to "app hopping." Astra puts your entire operations team inside a single WhatsApp thread.
-                    </p>
-                </div>
-            </section>
-
-            <!-- Slide 2: The Link -->
-            <section class="flow-section" data-flow-section style="background-color: #1b1c1c; color: #fff;">
-                <div class="flow-art-container">
-                    <p class="text-[10px] font-bold uppercase tracking-[0.3em] opacity-60">02 — The Link</p>
-                    <div class="max-w-5xl mt-12 mb-12">
-                        <h2 class="font-headline text-8xl font-bold leading-[0.9] tracking-tighter">
-                            Astra sits where<br/>you already are.
-                        </h2>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-12 max-w-4xl">
-                        <div>
-                            <p class="font-bold text-sm uppercase tracking-widest mb-4 text-primary flex items-center gap-2">
-                                <i data-lucide="zap" class="w-4 h-4"></i>
-                                Context Aware
-                            </p>
-                            <p class="text-white/60 text-lg leading-relaxed">She knows your schedule. She reads your emails. She spots the fires before you do.</p>
+                
+                <!-- Right Column (Mockup Visual) -->
+                <div class="lg:col-span-5 w-full flex justify-center" id="hero-visual">
+                    <div class="hero-floating w-full max-w-md">
+                        <!-- High-Fidelity Triage Dashboard -->
+                        <div class="glass-card rounded-[24px] overflow-hidden shadow-2xl border border-black/5 flex flex-col h-[380px] w-full text-left">
+                            <!-- Header -->
+                            <div class="bg-white/50 p-4 border-b border-black/5 flex justify-between items-center">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2.5 h-2.5 rounded-full bg-red-400"></div>
+                                    <div class="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
+                                    <div class="w-2.5 h-2.5 rounded-full bg-green-400"></div>
+                                    <span class="text-xs font-semibold text-secondary ml-2 font-headline uppercase tracking-wider">Wopsclaw Triage Engine</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 bg-green-500/10 text-green-600 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> Live
+                                </div>
+                            </div>
+                            <!-- Inbox & Assistant Split -->
+                            <div class="flex flex-1 overflow-hidden">
+                                <!-- Left pane: Mailbox -->
+                                <div class="w-1/2 border-r border-black/5 bg-white/20 p-3 space-y-2 overflow-y-auto">
+                                    <div class="p-2.5 rounded-xl bg-white shadow-sm border border-primary/20">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-[10px] font-extrabold text-gray-900">Sequoia Capital</span>
+                                            <span class="text-[8px] bg-red-500 text-white px-1 py-0.5 rounded font-extrabold uppercase">Urgent</span>
+                                        </div>
+                                        <p class="text-[9px] font-semibold text-gray-800 mt-1">Term Sheet Review</p>
+                                        <p class="text-[8px] text-gray-500 mt-0.5 truncate">We reviewed your latest pitch...</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-white/30 border border-black/5 opacity-60">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-[10px] font-semibold text-gray-700">HubSpot</span>
+                                            <span class="text-[8px] text-gray-400">Promo</span>
+                                        </div>
+                                        <p class="text-[9px] text-gray-600 mt-1">Marketing tips for founders</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-white/30 border border-black/5 opacity-60">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-[10px] font-semibold text-gray-700">AWS Billing</span>
+                                            <span class="text-[8px] text-gray-400">Invoice</span>
+                                        </div>
+                                        <p class="text-[9px] text-gray-600 mt-1">Your AWS Monthly Bill</p>
+                                    </div>
+                                </div>
+                                <!-- Right pane: Wopsclaw Assistant Actions -->
+                                <div class="w-1/2 bg-white/30 p-4 flex flex-col justify-between">
+                                    <div class="space-y-3">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-bold">W</div>
+                                            <span class="text-[11px] font-bold text-gray-800">Wopsclaw Agent</span>
+                                        </div>
+                                        <div class="bg-primary/5 border border-primary/10 rounded-xl p-3 text-[10px] space-y-2 leading-relaxed">
+                                            <p class="text-primary font-bold">🎯 Urgent Email Detected</p>
+                                            <p class="text-gray-600">Sequoia Capital wants to review the term sheet by tomorrow. <strong>Action required.</strong></p>
+                                            <div class="bg-white/80 p-2 rounded-lg border border-black/5 text-[9px] text-gray-500 font-mono">
+                                                Reply draft generated.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button class="flex-1 bg-primary hover:bg-primary-dark text-white text-[9px] font-bold uppercase tracking-wider py-2.5 rounded-lg transition-colors">
+                                            Approve Draft
+                                        </button>
+                                        <button class="px-2.5 bg-white border border-black/10 rounded-lg flex items-center justify-center hover:bg-gray-50">
+                                            <i data-lucide="more-horizontal" class="w-4 h-4 text-secondary"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <p class="font-bold text-sm uppercase tracking-widest mb-4 text-primary flex items-center gap-2">
-                                <i data-lucide="target" class="w-4 h-4"></i>
-                                Zero Training
-                            </p>
-                            <p class="text-white/60 text-lg leading-relaxed">No new apps to learn. Just text Astra like you'd text a co-founder.</p>
-                        </div>
                     </div>
-                </div>
-            </section>
-
-            <!-- Slide 3: The Win -->
-            <section class="flow-section" data-flow-section style="background-color: #fbf9f8;">
-                <div class="flow-art-container">
-                    <p class="text-[10px] font-bold uppercase tracking-[0.3em] opacity-40">03 — The Outcome</p>
-                    <div class="max-w-5xl mt-12 mb-12">
-                        <h2 class="font-headline text-8xl font-bold leading-[0.9] tracking-tighter text-primary">
-                            Wake up to a<br/>plan, not a mess.
-                        </h2>
-                    </div>
-                    <p class="max-w-[50ch] text-2xl font-medium leading-relaxed text-secondary mb-12">
-                        You're not building a startup to manage software. You're building it to change things. Let Astra handle the boring stuff.
-                    </p>
-                    <div>
-                        <a href="/portal" class="bg-primary text-white px-12 py-6 rounded-full font-bold text-xl hover:scale-105 transition-transform inline-block">
-                            Start for free
-                        </a>
-                    </div>
-                </div>
-            </section>
-        </div>
-
-        <!-- THE TRUST SECTION -->
-        <section class="max-w-7xl mx-auto px-12 py-40 bg-white relative z-20">
-            <div class="mb-24">
-                <h2 class="font-headline text-6xl tracking-tighter mb-6">We're not creepy.</h2>
-                <p class="text-secondary text-xl max-w-xl font-medium">Your data stays yours. We don't train on it, we don't sell it, and we don't read your personal chats. Period.</p>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
-                <!-- Isolated Memory -->
-                <div class="group">
-                    <div class="w-16 h-16 mb-8 rounded-2xl icon-glass group-hover:scale-110 group-hover:bg-primary/10 transition-all duration-500">
-                        <i data-lucide="shield-check" class="w-8 h-8 text-primary" stroke-width="1.5"></i>
-                    </div>
-                    <h3 class="font-bold text-xl mb-3">Isolated Memory</h3>
-                    <p class="text-secondary text-sm leading-relaxed">Your neural bank is strictly your own. It never leaves your private node.</p>
-                </div>
-                <!-- Native Encryption -->
-                <div class="group">
-                    <div class="w-16 h-16 mb-8 rounded-2xl icon-glass group-hover:scale-110 group-hover:bg-primary/10 transition-all duration-500">
-                        <i data-lucide="lock" class="w-8 h-8 text-primary" stroke-width="1.5"></i>
-                    </div>
-                    <h3 class="font-bold text-xl mb-3">Native Encryption</h3>
-                    <p class="text-secondary text-sm leading-relaxed">Baileys-native E2EE ensures your conversation with Astra is a closed loop.</p>
-                </div>
-                <!-- Total Deletion -->
-                <div class="group">
-                    <div class="w-16 h-16 mb-8 rounded-2xl icon-glass group-hover:scale-110 group-hover:bg-primary/10 transition-all duration-500">
-                        <i data-lucide="trash-2" class="w-8 h-8 text-primary" stroke-width="1.5"></i>
-                    </div>
-                    <h3 class="font-bold text-xl mb-3">Total Deletion</h3>
-                    <p class="text-secondary text-sm leading-relaxed">Want out? Text "Delete everything" and we wipe the node instantly.</p>
                 </div>
             </div>
         </section>
+
+        <!-- SECTION 2: ONE-LINE VALUE PROP -->
+        <section class="py-24 px-6 md:px-12 max-w-7xl mx-auto text-center" id="product">
+            <div class="space-y-16">
+                <div class="space-y-4">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Core Philosophy</span>
+                    <h2 class="font-headline text-4xl md:text-5xl font-bold tracking-tight text-gray-900">
+                        Three things Wopsclaw does.
+                    </h2>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Card 1 -->
+                    <div class="glass-card p-8 rounded-[24px] text-left border border-black/5 space-y-4" data-vp-card>
+                        <div class="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center text-xl">
+                            📧
+                        </div>
+                        <h3 class="font-headline text-xl font-bold text-gray-900">Reads Email</h3>
+                        <p class="text-secondary text-sm leading-relaxed">
+                            Understands what's urgent. Flags it immediately.
+                        </p>
+                    </div>
+                    <!-- Card 2 -->
+                    <div class="glass-card p-8 rounded-[24px] text-left border border-black/5 space-y-4" data-vp-card>
+                        <div class="w-12 h-12 bg-green-100 rounded-2xl flex items-center justify-center text-xl">
+                            📅
+                        </div>
+                        <h3 class="font-headline text-xl font-bold text-gray-900">Blocks Calendar</h3>
+                        <p class="text-secondary text-sm leading-relaxed">
+                            Focus time stays protected. No double-booking.
+                        </p>
+                    </div>
+                    <!-- Card 3 -->
+                    <div class="glass-card p-8 rounded-[24px] text-left border border-black/5 space-y-4" data-vp-card>
+                        <div class="w-12 h-12 bg-purple-100 rounded-2xl flex items-center justify-center text-xl">
+                            🧠
+                        </div>
+                        <h3 class="font-headline text-xl font-bold text-gray-900">Summarizes Everything</h3>
+                        <p class="text-secondary text-sm leading-relaxed">
+                            47 emails → 3 items you care about. One thread. Full context.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: SOCIAL PROOF -->
+        <section class="py-24 bg-white/40 border-y border-black/5" id="testimonials">
+            <div class="px-6 md:px-12 max-w-7xl mx-auto space-y-16">
+                <div class="text-center space-y-4">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Success Stories</span>
+                    <h2 class="font-headline text-4xl md:text-5xl font-bold text-gray-900 tracking-tight">
+                        Trusted by founders like you
+                    </h2>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Testimonial 1 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 flex flex-col justify-between gap-6" data-testimonial-card>
+                        <div class="space-y-4">
+                            <div class="flex text-yellow-500 gap-1">
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                            </div>
+                            <p class="text-gray-800 font-medium text-base leading-relaxed italic">
+                                "Recovered 12 hours my first week. Investors now get replies in hours, not days."
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary text-sm font-headline">SC</div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 text-sm">Sarah Chen</h4>
+                                <p class="text-secondary text-[11px] uppercase font-bold tracking-wider">Founder, Velocity AI</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Testimonial 2 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 flex flex-col justify-between gap-6" data-testimonial-card>
+                        <div class="space-y-4">
+                            <div class="flex text-yellow-500 gap-1">
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                            </div>
+                            <p class="text-gray-800 font-medium text-base leading-relaxed italic">
+                                "I stopped missing critical feedback. Our iteration speed doubled."
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center font-bold text-purple-600 text-sm font-headline">JR</div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 text-sm">James Rodriguez</h4>
+                                <p class="text-secondary text-[11px] uppercase font-bold tracking-wider">CEO, DataSync</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Testimonial 3 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 flex flex-col justify-between gap-6" data-testimonial-card>
+                        <div class="space-y-4">
+                            <div class="flex text-yellow-500 gap-1">
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                            </div>
+                            <p class="text-gray-800 font-medium text-base leading-relaxed italic">
+                                "Took 15 minutes to set up. Immediately saved time."
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center font-bold text-green-600 text-sm font-headline">PP</div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 text-sm">Priya Patel</h4>
+                                <p class="text-secondary text-[11px] uppercase font-bold tracking-wider">Founder, CloudAI</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Testimonial 4 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 flex flex-col justify-between gap-6" data-testimonial-card>
+                        <div class="space-y-4">
+                            <div class="flex text-yellow-500 gap-1">
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                            </div>
+                            <p class="text-gray-800 font-medium text-base leading-relaxed italic">
+                                "Finally, an EA that speaks my language. Literally."
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center font-bold text-orange-600 text-sm font-headline">MK</div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 text-sm">Marcus Kim</h4>
+                                <p class="text-secondary text-[11px] uppercase font-bold tracking-wider">CTO, BuildLabs</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: HOW IT WORKS -->
+        <section class="py-32 px-6 md:px-12 max-w-7xl mx-auto" id="how-it-works">
+            <div class="space-y-24">
+                <div class="text-center space-y-4">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">The Process</span>
+                    <h2 class="font-headline text-4xl md:text-5xl font-bold text-gray-900 tracking-tight">
+                        It's simple. Three steps.
+                    </h2>
+                </div>
+
+                <div class="relative space-y-32">
+                    <!-- Progress Bar Component -->
+                    <div class="step-progress-bar hidden md:block">
+                        <div class="step-progress-fill" id="progress-fill"></div>
+                    </div>
+
+                    <!-- Step 1 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-16 items-center relative z-10" data-step-row>
+                        <!-- Copy Left -->
+                        <div class="space-y-6 md:pr-10">
+                            <div class="flex items-center gap-4">
+                                <span class="w-8 h-8 rounded-full bg-primary/10 text-primary font-headline font-bold text-sm flex items-center justify-center">1</span>
+                                <h3 class="font-headline text-2xl font-bold text-gray-900">Connect Your Email</h3>
+                            </div>
+                            <p class="text-secondary leading-relaxed font-medium">
+                                Link your Gmail or Outlook. Wopsclaw reads every email in real-time. Takes 60 seconds.
+                            </p>
+                        </div>
+                        <!-- Visual Right -->
+                        <div class="w-full">
+                            <div class="glass-card p-6 rounded-2xl border border-black/5 shadow-lg max-w-sm mx-auto space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Integrations</span>
+                                    <span class="text-[9px] bg-primary/10 text-primary px-2.5 py-0.5 rounded-full font-bold uppercase">Linked</span>
+                                </div>
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center justify-between p-3 bg-white rounded-xl border border-black/5 shadow-xs">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center">
+                                                <i data-lucide="mail" class="w-4 h-4 text-red-500"></i>
+                                            </div>
+                                            <div class="text-left">
+                                                <p class="text-xs font-bold text-gray-800">Gmail</p>
+                                                <p class="text-[9px] text-gray-400">Read & triage</p>
+                                            </div>
+                                        </div>
+                                        <i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-white rounded-xl border border-black/5 shadow-xs">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
+                                                <i data-lucide="calendar" class="w-4 h-4 text-blue-500"></i>
+                                            </div>
+                                            <div class="text-left">
+                                                <p class="text-xs font-bold text-gray-800">Google Calendar</p>
+                                                <p class="text-[9px] text-gray-400">Sync & block</p>
+                                            </div>
+                                        </div>
+                                        <i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-white/50 rounded-xl border border-black/5 opacity-55">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
+                                                <i data-lucide="message-square" class="w-4 h-4 text-orange-500"></i>
+                                            </div>
+                                            <div class="text-left">
+                                                <p class="text-xs font-bold text-gray-800">Outlook Mail</p>
+                                                <p class="text-[9px] text-gray-400">Optional connect</p>
+                                            </div>
+                                        </div>
+                                        <button class="text-[10px] font-bold text-primary hover:underline">Link</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2 (Alternating: Visual Left, Copy Right) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-16 items-center relative z-10" data-step-row>
+                        <!-- Visual Left -->
+                        <div class="w-full order-last md:order-first">
+                            <div class="glass-card p-6 rounded-2xl border border-black/5 shadow-lg max-w-sm mx-auto space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Wopsclaw Dashboard</span>
+                                    <span class="text-[9px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-bold uppercase">98% Accuracy</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="bg-white p-3 rounded-xl border border-black/5 shadow-xs text-left">
+                                        <span class="text-[9px] font-bold text-secondary uppercase">Noise Filtered</span>
+                                        <p class="text-base font-bold text-gray-800 mt-1">412 emails</p>
+                                        <span class="text-[9px] text-green-500">↑ 12% this week</span>
+                                    </div>
+                                    <div class="bg-white p-3 rounded-xl border border-black/5 shadow-xs text-left">
+                                        <span class="text-[9px] font-bold text-secondary uppercase">Focus Saved</span>
+                                        <p class="text-base font-bold text-gray-800 mt-1">15.4 hrs</p>
+                                        <span class="text-[9px] text-primary">Target: 15 hrs</span>
+                                    </div>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-black/5 shadow-xs space-y-2">
+                                    <span class="text-[9px] font-bold text-secondary uppercase block text-left">Triage Speed</span>
+                                    <div class="h-16 flex items-end gap-1.5 pt-4">
+                                        <div class="w-full bg-primary/20 h-1/4 rounded-t"></div>
+                                        <div class="w-full bg-primary/30 h-1/3 rounded-t"></div>
+                                        <div class="w-full bg-primary/40 h-1/2 rounded-t"></div>
+                                        <div class="w-full bg-primary/60 h-2/3 rounded-t"></div>
+                                        <div class="w-full bg-primary h-full rounded-t"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Copy Right -->
+                        <div class="space-y-6 md:pl-10">
+                            <div class="flex items-center gap-4">
+                                <span class="w-8 h-8 rounded-full bg-primary/10 text-primary font-headline font-bold text-sm flex items-center justify-center">2</span>
+                                <h3 class="font-headline text-2xl font-bold text-gray-900">Wopsclaw Learns Priorities</h3>
+                            </div>
+                            <p class="text-secondary leading-relaxed font-medium">
+                                First week, it learns what you care about. By week two, it only shows you what matters. Never misses urgent.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-16 items-center relative z-10" data-step-row>
+                        <!-- Copy Left -->
+                        <div class="space-y-6 md:pr-10">
+                            <div class="flex items-center gap-4">
+                                <span class="w-8 h-8 rounded-full bg-primary/10 text-primary font-headline font-bold text-sm flex items-center justify-center">3</span>
+                                <h3 class="font-headline text-2xl font-bold text-gray-900">Get Your Time Back</h3>
+                            </div>
+                            <p class="text-secondary leading-relaxed font-medium">
+                                No more email firefighting. Calendar stays clear. Focus time is protected. You build instead.
+                            </p>
+                        </div>
+                        <!-- Visual Right -->
+                        <div class="w-full">
+                            <div class="glass-card p-6 rounded-2xl border border-black/5 shadow-lg max-w-sm mx-auto space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Today's Schedule</span>
+                                    <span class="text-[10px] text-secondary font-semibold">Friday</span>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="p-2 bg-gray-100/50 border-l-4 border-gray-400 rounded-r-lg text-left opacity-50">
+                                        <p class="text-[8px] font-bold text-gray-500">09:00 - 10:00</p>
+                                        <p class="text-[10px] font-semibold text-gray-600">Sync with Marketing</p>
+                                    </div>
+                                    <div class="p-3 bg-primary/10 border-l-4 border-primary rounded-r-lg text-left relative overflow-hidden">
+                                        <p class="text-[8px] font-bold text-primary font-mono">10:00 - 13:00</p>
+                                        <p class="text-xs font-bold text-gray-800 mt-0.5">🛡️ Shield: Deep Focus Block</p>
+                                        <p class="text-[9px] text-secondary mt-1">Wopsclaw auto-declined 2 conflicts.</p>
+                                        <div class="absolute right-2 top-2">
+                                            <i data-lucide="shield" class="w-4 h-4 text-primary opacity-30 animate-pulse"></i>
+                                        </div>
+                                    </div>
+                                    <div class="p-2 bg-gray-100/50 border-l-4 border-gray-400 rounded-r-lg text-left opacity-50">
+                                        <p class="text-[8px] font-bold text-gray-500">13:30 - 14:00</p>
+                                        <p class="text-[10px] font-semibold text-gray-600">Lunch Break</p>
+                                    </div>
+                                    <div class="p-2.5 bg-green-500/10 border-l-4 border-green-500 rounded-r-lg text-left">
+                                        <div class="flex justify-between items-center">
+                                            <p class="text-[8px] font-bold text-green-600 font-mono">14:00 - 14:30</p>
+                                            <span class="text-[8px] bg-green-500/20 text-green-700 px-1 py-0.2 rounded font-bold">Auto-scheduled</span>
+                                        </div>
+                                        <p class="text-xs font-bold text-gray-800 mt-0.5">☕ Sequoia Capital Call</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: FEATURES -->
+        <section class="py-28 bg-white/40 border-y border-black/5" id="features">
+            <div class="px-6 md:px-12 max-w-7xl mx-auto space-y-16">
+                <div class="text-center space-y-4">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Deep Capabilities</span>
+                    <h2 class="font-headline text-4xl md:text-5xl font-bold text-gray-900 tracking-tight">
+                        Everything you need
+                    </h2>
+                    <p class="text-secondary text-base font-semibold max-w-md mx-auto">
+                        Features that actually matter
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Feature 1 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 space-y-3 text-left" data-feature-card>
+                        <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                            <i data-lucide="inbox" class="w-5 h-5 text-primary"></i>
+                        </div>
+                        <h3 class="font-headline text-lg font-bold text-gray-900">Email Triage</h3>
+                        <p class="text-secondary text-sm leading-relaxed">
+                            Priority inbox. Auto-archives noise. Flags urgent with context.
+                        </p>
+                    </div>
+                    <!-- Feature 2 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 space-y-3 text-left" data-feature-card>
+                        <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                            <i data-lucide="shield" class="w-5 h-5 text-primary"></i>
+                        </div>
+                        <h3 class="font-headline text-lg font-bold text-gray-900">Calendar Shield</h3>
+                        <p class="text-secondary text-sm leading-relaxed">
+                            Auto-block focus time. Reschedule conflicts instantly.
+                        </p>
+                    </div>
+                    <!-- Feature 3 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 space-y-3 text-left" data-feature-card>
+                        <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                            <i data-lucide="layout-grid" class="w-5 h-5 text-primary"></i>
+                        </div>
+                        <h3 class="font-headline text-lg font-bold text-gray-900">One Inbox</h3>
+                        <p class="text-secondary text-sm leading-relaxed">
+                            Email + calendar + tasks. One thread. No switching.
+                        </p>
+                    </div>
+                    <!-- Feature 4 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 space-y-3 text-left" data-feature-card>
+                        <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-primary"></i>
+                        </div>
+                        <h3 class="font-headline text-lg font-bold text-gray-900">Smart Summaries</h3>
+                        <p class="text-secondary text-sm leading-relaxed">
+                            47 emails → 5 key updates. Get briefed in 30 seconds.
+                        </p>
+                    </div>
+                    <!-- Feature 5 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 space-y-3 text-left" data-feature-card>
+                        <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                            <i data-lucide="reply" class="w-5 h-5 text-primary"></i>
+                        </div>
+                        <h3 class="font-headline text-lg font-bold text-gray-900">Reply Suggestions</h3>
+                        <p class="text-secondary text-sm leading-relaxed">
+                            Matches your tone + voice. You approve before sending.
+                        </p>
+                    </div>
+                    <!-- Feature 6 -->
+                    <div class="glass-card p-8 rounded-[24px] border border-black/5 space-y-3 text-left" data-feature-card>
+                        <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                            <i data-lucide="layers" class="w-5 h-5 text-primary"></i>
+                        </div>
+                        <h3 class="font-headline text-lg font-bold text-gray-900">Integrations</h3>
+                        <p class="text-secondary text-sm leading-relaxed">
+                            Gmail, Outlook, Slack. More coming weekly.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: PRICING -->
+        <section class="py-32 px-6 md:px-12 max-w-7xl mx-auto" id="pricing">
+            <div class="space-y-16">
+                <div class="text-center space-y-4">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Simple Pricing</span>
+                    <h2 class="font-headline text-4xl md:text-5xl font-bold text-gray-900 tracking-tight">
+                        Simple pricing. No surprises.
+                    </h2>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+                    <!-- Starter Card -->
+                    <div class="glass-card p-8 rounded-[32px] border border-black/5 flex flex-col justify-between" data-pricing-card>
+                        <div class="space-y-6 text-left">
+                            <div>
+                                <h3 class="font-headline text-xl font-bold text-gray-800">Starter</h3>
+                                <p class="text-secondary text-xs mt-1">Basic assistant functionality</p>
+                            </div>
+                            <div class="flex items-baseline gap-1">
+                                <span class="text-4xl font-headline font-bold text-gray-900">Free</span>
+                                <span class="text-secondary text-sm">/ Forever</span>
+                            </div>
+                            <hr class="border-black/5"/>
+                            <ul class="space-y-3 text-sm text-gray-700 font-medium">
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Basic inbox triage</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Calendar blocking</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Email summaries</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Up to 1,000 emails/month</li>
+                            </ul>
+                        </div>
+                        <a href="/portal" class="mt-8 w-full py-4 text-center bg-gray-900 text-white font-bold rounded-xl hover:bg-gray-800 transition-colors">Start Free</a>
+                    </div>
+
+                    <!-- Pro Card (Popular Choice) -->
+                    <div class="glass-card p-8 rounded-[32px] border-2 border-primary relative flex flex-col justify-between" data-pricing-card>
+                        <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-primary text-white font-headline text-[10px] font-bold uppercase tracking-widest px-4 py-1.5 rounded-full shadow-lg shadow-primary/20">
+                            Most Popular ⭐
+                        </div>
+                        <div class="space-y-6 text-left">
+                            <div class="mt-2">
+                                <h3 class="font-headline text-xl font-bold text-gray-800">Professional</h3>
+                                <p class="text-secondary text-xs mt-1">Advanced intelligence & custom agents</p>
+                            </div>
+                            <div class="flex items-baseline gap-1">
+                                <span class="text-4xl font-headline font-bold text-gray-900">$99</span>
+                                <span class="text-secondary text-sm">/ month</span>
+                            </div>
+                            <hr class="border-black/5"/>
+                            <ul class="space-y-3 text-sm text-gray-700 font-medium">
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-primary font-bold"></i> Everything in Starter</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-primary font-bold"></i> AI-powered reply suggestions</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-primary font-bold"></i> Smart summaries</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-primary font-bold"></i> Calendar intelligence</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-primary font-bold"></i> Slack integration</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-primary font-bold"></i> Unlimited emails</li>
+                            </ul>
+                        </div>
+                        <a href="/portal" class="mt-8 w-full py-4 text-center bg-primary text-white font-bold rounded-xl hover:bg-primary-dark transition-colors shadow-lg shadow-primary/20">Start Free Trial</a>
+                    </div>
+
+                    <!-- Enterprise Card -->
+                    <div class="glass-card p-8 rounded-[32px] border border-black/5 flex flex-col justify-between" data-pricing-card>
+                        <div class="space-y-6 text-left">
+                            <div>
+                                <h3 class="font-headline text-xl font-bold text-gray-800">Enterprise</h3>
+                                <p class="text-secondary text-xs mt-1">For organizations requiring full sovereignty</p>
+                            </div>
+                            <div class="flex items-baseline gap-1">
+                                <span class="text-4xl font-headline font-bold text-gray-900">Custom</span>
+                            </div>
+                            <hr class="border-black/5"/>
+                            <ul class="space-y-3 text-sm text-gray-700 font-medium">
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Everything in Pro</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Self-hosted node option</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Custom API & CRM integrations</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Dedicated account support</li>
+                                <li class="flex items-center gap-3"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> SSO / SAML integration</li>
+                            </ul>
+                        </div>
+                        <a href="mailto:sales@wopsclaw.ai" class="mt-8 w-full py-4 text-center bg-gray-900 text-white font-bold rounded-xl hover:bg-gray-800 transition-colors">Contact Sales</a>
+                    </div>
+                </div>
+                
+                <p class="text-center text-xs text-secondary mt-8 font-medium">
+                    All plans include a 14-day free trial. No credit card required. Cancel anytime.<br/>
+                    A fully-featured self-hosted version is also available for free on our GitHub.
+                </p>
+            </div>
+        </section>
+
+        <!-- SECTION 7: FAQ -->
+        <section class="py-32 bg-slate-950 text-white relative z-20" id="faq">
+            <div class="px-6 md:px-12 max-w-4xl mx-auto space-y-16">
+                <div class="text-center space-y-4">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-blue-400">Objections</span>
+                    <h2 class="font-headline text-4xl md:text-5xl font-bold tracking-tight">
+                        Questions? We've got answers.
+                    </h2>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Accordion Item 1 -->
+                    <div class="border-b border-white/10 pb-4 accordion-item" data-faq-item>
+                        <button class="w-full py-4 flex justify-between items-center text-left focus:outline-none" onclick="toggleFaq(this)">
+                            <span class="font-headline text-lg font-bold">How accurate is it? Will it miss important emails?</span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="text-gray-400 text-sm leading-relaxed pb-4">
+                                Week 1 accuracy averages 92%, week 2 is 96%, and month 2 is 98%+. Wopsclaw learns your definition of urgent through your feedback on drafts and priorities. It never misses investor emails or critical customer feedback.
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Accordion Item 2 -->
+                    <div class="border-b border-white/10 pb-4 accordion-item" data-faq-item>
+                        <button class="w-full py-4 flex justify-between items-center text-left focus:outline-none" onclick="toggleFaq(this)">
+                            <span class="font-headline text-lg font-bold">Can I control what it reads? Do I trust it with everything?</span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="text-gray-400 text-sm leading-relaxed pb-4">
+                                Yes, you have complete control. You can exclude specific domains/senders from ever being processed, turn the assistant off at any time, or delete all of your data with a single text command. You set the rules.
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Accordion Item 3 -->
+                    <div class="border-b border-white/10 pb-4 accordion-item" data-faq-item>
+                        <button class="w-full py-4 flex justify-between items-center text-left focus:outline-none" onclick="toggleFaq(this)">
+                            <span class="font-headline text-lg font-bold">Will it send emails on my behalf?</span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="text-gray-400 text-sm leading-relaxed pb-4">
+                                Never. Wopsclaw suggests replies and drafts them inside your mailbox. You review. You approve. It sends nothing without your explicit permission. You retain total control.
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Accordion Item 4 -->
+                    <div class="border-b border-white/10 pb-4 accordion-item" data-faq-item>
+                        <button class="w-full py-4 flex justify-between items-center text-left focus:outline-none" onclick="toggleFaq(this)">
+                            <span class="font-headline text-lg font-bold">Is my data actually private?</span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="text-gray-400 text-sm leading-relaxed pb-4">
+                                Yes. Your conversation is end-to-end encrypted. We do not read or train models on your emails. Not even our team can access them. You can also self-host Wopsclaw on your own infrastructure for full data ownership.
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Accordion Item 5 -->
+                    <div class="border-b border-white/10 pb-4 accordion-item" data-faq-item>
+                        <button class="w-full py-4 flex justify-between items-center text-left focus:outline-none" onclick="toggleFaq(this)">
+                            <span class="font-headline text-lg font-bold">What if I need to cancel?</span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="text-gray-400 text-sm leading-relaxed pb-4">
+                                You can cancel anytime with a single click. There is no penalty, and you can export all your logs, configurations, and data. Deletion takes less than 30 seconds.
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Accordion Item 6 -->
+                    <div class="border-b border-white/10 pb-4 accordion-item" data-faq-item>
+                        <button class="w-full py-4 flex justify-between items-center text-left focus:outline-none" onclick="toggleFaq(this)">
+                            <span class="font-headline text-lg font-bold">Does it work with my email provider?</span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="text-gray-400 text-sm leading-relaxed pb-4">
+                                It works natively with Gmail, Google Workspace, and Microsoft Outlook. For custom SMTP servers or other providers, you can use our Zapier connection or request a custom integration.
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Accordion Item 7 -->
+                    <div class="border-b border-white/10 pb-4 accordion-item" data-faq-item>
+                        <button class="w-full py-4 flex justify-between items-center text-left focus:outline-none" onclick="toggleFaq(this)">
+                            <span class="font-headline text-lg font-bold">How long does it take to set up?</span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 accordion-icon"></i>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="text-gray-400 text-sm leading-relaxed pb-4">
+                                Exactly 60 seconds. Connect your email account and schedule calendars. The system will start mapping your preferences immediately, achieving full efficacy by week two.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 8: COMPARISON -->
+        <section class="py-28 px-6 md:px-12 max-w-7xl mx-auto" id="comparison">
+            <div class="space-y-16">
+                <div class="text-center space-y-4">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Matrix</span>
+                    <h2 class="font-headline text-4xl md:text-5xl font-bold text-gray-900 tracking-tight">
+                        How Wopsclaw compares
+                    </h2>
+                </div>
+
+                <div class="overflow-x-auto w-full glass-card rounded-[24px] border border-black/5 shadow-xl">
+                    <table class="w-full min-w-[600px] text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-black/5 bg-white/50">
+                                <th class="p-6 font-bold text-gray-500 uppercase tracking-wider">Feature</th>
+                                <th class="p-6 font-bold text-primary bg-primary/5 uppercase tracking-wider border-x border-primary/10">Wopsclaw</th>
+                                <th class="p-6 font-bold text-gray-500 uppercase tracking-wider">Gmail Filters</th>
+                                <th class="p-6 font-bold text-gray-500 uppercase tracking-wider">Mailstrom</th>
+                                <th class="p-6 font-bold text-gray-500 uppercase tracking-wider">Manual</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-black/5 font-medium text-gray-800">
+                            <!-- Row 1 -->
+                            <tr class="hover:bg-white/40 transition-colors">
+                                <td class="p-6">Learns your style</td>
+                                <td class="p-6 bg-primary/5 border-x border-primary/10 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                            </tr>
+                            <!-- Row 2 -->
+                            <tr class="hover:bg-white/40 transition-colors">
+                                <td class="p-6">Smart prioritization</td>
+                                <td class="p-6 bg-primary/5 border-x border-primary/10 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-yellow-500 font-bold text-center">⚠️</td>
+                                <td class="p-6 text-yellow-500 font-bold text-center">⚠️</td>
+                            </tr>
+                            <!-- Row 3 -->
+                            <tr class="hover:bg-white/40 transition-colors">
+                                <td class="p-6">Blocks calendar time</td>
+                                <td class="p-6 bg-primary/5 border-x border-primary/10 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                            </tr>
+                            <!-- Row 4 -->
+                            <tr class="hover:bg-white/40 transition-colors">
+                                <td class="p-6">Suggests replies</td>
+                                <td class="p-6 bg-primary/5 border-x border-primary/10 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                            </tr>
+                            <!-- Row 5 -->
+                            <tr class="hover:bg-white/40 transition-colors">
+                                <td class="p-6">One thread view</td>
+                                <td class="p-6 bg-primary/5 border-x border-primary/10 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                            </tr>
+                            <!-- Row 6 -->
+                            <tr class="hover:bg-white/40 transition-colors">
+                                <td class="p-6">Self-hosted option</td>
+                                <td class="p-6 bg-primary/5 border-x border-primary/10 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                                <td class="p-6 text-green-600 font-bold text-center">✅</td>
+                            </tr>
+                            <!-- Row 7 -->
+                            <tr class="hover:bg-white/40 transition-colors">
+                                <td class="p-6">Takes minutes setup</td>
+                                <td class="p-6 bg-primary/5 border-x border-primary/10 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-yellow-500 font-bold text-center">⚠️</td>
+                                <td class="p-6 text-red-500 font-bold text-center">❌</td>
+                            </tr>
+                            <!-- Row 8 -->
+                            <tr class="hover:bg-white/40 transition-colors">
+                                <td class="p-6">Privacy-first</td>
+                                <td class="p-6 bg-primary/5 border-x border-primary/10 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-green-600 font-bold text-center">✅</td>
+                                <td class="p-6 text-yellow-500 font-bold text-center">⚠️</td>
+                                <td class="p-6 text-green-600 font-bold text-center">✅</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-center text-xs text-secondary font-bold uppercase tracking-wider mt-4">
+                    Only Wopsclaw combines all three: smart, easy, private.
+                </p>
+            </div>
+        </section>
+
+        <!-- SECTION 9: FINAL CTA -->
+        <section class="py-32 px-6 md:px-12 max-w-5xl mx-auto text-center" id="cta-section">
+            <div class="glass-card p-12 md:p-20 rounded-[40px] border border-black/5 shadow-2xl relative overflow-hidden space-y-8 bg-linear-to-tr from-primary/5 to-primary/10">
+                <div class="space-y-4">
+                    <h2 class="font-headline text-4xl md:text-6xl font-bold tracking-tight text-gray-900 leading-tight">
+                        Ready to get your time back?
+                    </h2>
+                    <p class="text-secondary text-base md:text-lg font-medium max-w-xl mx-auto">
+                        14-day free trial. No credit card. Works with Gmail and Outlook.
+                    </p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                    <a href="/portal" class="w-full sm:w-auto bg-primary text-white text-lg font-bold px-12 py-6 rounded-full hover:bg-primary-dark transition-all hover:scale-105 shadow-xl shadow-primary/20" id="final-cta-btn">
+                        Start Free Trial
+                    </a>
+                </div>
+                
+                <a href="#how-it-works" class="block text-sm text-primary font-bold uppercase tracking-wider hover:underline">
+                    See demo
+                </a>
+
+                <div class="pt-6 border-t border-black/5 flex flex-wrap justify-center gap-6 text-xs text-secondary font-bold uppercase tracking-wider">
+                    <span>✓ 500+ founders using Wopsclaw</span>
+                    <span class="hidden sm:inline text-gray-300">•</span>
+                    <span>✓ 4.9 star rating</span>
+                    <span class="hidden sm:inline text-gray-300">•</span>
+                    <span>✓ Encrypted & secure</span>
+                </div>
+            </div>
+        </section>
+        
     </main>
 
-    <footer class="py-20 bg-white relative z-20 border-t border-black/5">
-        <div class="flex flex-col md:flex-row justify-between items-center px-12 max-w-7xl mx-auto gap-8">
-            <div class="font-headline text-xl font-bold uppercase text-primary">Astra</div>
-            <div class="text-[10px] text-secondary font-bold uppercase tracking-[0.4em]">
-                © 2026 Astra Protocol · Built for Builders.
+    <!-- SECTION 10: FOOTER -->
+    <footer class="py-20 bg-slate-950 text-white relative z-20 border-t border-white/5">
+        <div class="px-6 md:px-12 max-w-7xl mx-auto divide-y divide-white/10 space-y-12">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                <!-- Column 1 -->
+                <div class="space-y-4 text-left">
+                    <h4 class="font-headline text-sm font-bold uppercase tracking-wider text-blue-400">Product</h4>
+                    <ul class="space-y-2 text-xs text-gray-400 font-semibold">
+                        <li><a class="hover:text-blue-400 transition-colors" href="#features">Features</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#pricing">Pricing</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#faq">Security</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Roadmap</a></li>
+                    </ul>
+                </div>
+                <!-- Column 2 -->
+                <div class="space-y-4 text-left">
+                    <h4 class="font-headline text-sm font-bold uppercase tracking-wider text-blue-400">Company</h4>
+                    <ul class="space-y-2 text-xs text-gray-400 font-semibold">
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Blog</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Twitter</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">LinkedIn</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Careers</a></li>
+                    </ul>
+                </div>
+                <!-- Column 3 -->
+                <div class="space-y-4 text-left">
+                    <h4 class="font-headline text-sm font-bold uppercase tracking-wider text-blue-400">Resources</h4>
+                    <ul class="space-y-2 text-xs text-gray-400 font-semibold">
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Docs</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">API</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Status</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Help</a></li>
+                    </ul>
+                </div>
+                <!-- Column 4 -->
+                <div class="space-y-4 text-left">
+                    <h4 class="font-headline text-sm font-bold uppercase tracking-wider text-blue-400">Legal</h4>
+                    <ul class="space-y-2 text-xs text-gray-400 font-semibold">
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Privacy</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Terms</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Security</a></li>
+                        <li><a class="hover:text-blue-400 transition-colors" href="#">Brand</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="font-headline text-xl font-bold uppercase text-blue-400 tracking-wider">Wopsclaw</div>
+                <div class="text-[10px] text-gray-500 font-bold uppercase tracking-[0.4em] text-center md:text-left">
+                    Copyright © 2026 Wopsclaw. Built for founders.
+                </div>
+                <div class="flex gap-4 text-gray-400">
+                    <a class="hover:text-blue-400 transition-colors" href="#"><i data-lucide="twitter" class="w-4 h-4"></i></a>
+                    <a class="hover:text-blue-400 transition-colors" href="#"><i data-lucide="linkedin" class="w-4 h-4"></i></a>
+                    <a class="hover:text-blue-400 transition-colors" href="#"><i data-lucide="github" class="w-4 h-4"></i></a>
+                </div>
             </div>
         </div>
     </footer>
 
     <script>
-        // GLOBAL ENGINE
-        VANTA.GLOBE({
-          el: "#vanta-bg",
-          mouseControls: true,
-          touchControls: true,
-          gyroControls: false,
-          minHeight: 200.00,
-          minWidth: 200.00,
-          scale: 1.10,
-          scaleMobile: 1.00,
-          color: 0x0050cb,
-          color2: 0x000000,
-          size: 0.8,
-          backgroundColor: 0xfbf9f8
-        });
+        // GLOBE BACKGROUND ENGINE
+        try {
+            VANTA.GLOBE({
+              el: "#vanta-bg",
+              mouseControls: true,
+              touchControls: true,
+              gyroControls: false,
+              minHeight: 200.00,
+              minWidth: 200.00,
+              scale: 1.10,
+              scaleMobile: 1.00,
+              color: 0x0050cb,
+              color2: 0x000000,
+              size: 0.8,
+              backgroundColor: 0xfbf9f8
+            });
+        } catch (err) {
+            console.error("Vanta Globe background animation failed to initialize:", err);
+        }
 
-        // NARRATIVE SCROLL
-        gsap.registerPlugin(ScrollTrigger);
-        const sections = gsap.utils.toArray('[data-flow-section]');
-        sections.forEach((section, i) => {
-            section.style.zIndex = i + 1;
-            const inner = section.querySelector('.flow-art-container');
-            if (i > 0) {
-                gsap.set(inner, { rotation: 20, transformOrigin: 'bottom left' });
-                gsap.to(inner, {
-                    rotation: 0,
-                    ease: "none",
-                    scrollTrigger: {
-                        trigger: section,
-                        start: "top bottom",
-                        end: "top 20%",
-                        scrub: true
+        // ACCORDION TOGGLE LOGIC
+        function toggleFaq(btn) {
+            const currentItem = btn.parentElement;
+            const accordionItems = document.querySelectorAll('[data-faq-item]');
+            
+            accordionItems.forEach(item => {
+                if (item !== currentItem) {
+                    item.classList.remove('active');
+                    const content = item.querySelector('.accordion-content');
+                    if (content) content.style.maxHeight = null;
+                }
+            });
+            
+            currentItem.classList.toggle('active');
+            const currentContent = currentItem.querySelector('.accordion-content');
+            if (currentItem.classList.contains('active')) {
+                currentContent.style.maxHeight = currentContent.scrollHeight + "px";
+            } else {
+                currentContent.style.maxHeight = null;
+            }
+        }
+
+        // Initialize animations on load to ensure dynamic styling (e.g., Tailwind compiler and WebGL canvas) has settled
+        window.addEventListener('load', () => {
+            // GSAP ANIMATIONS
+            gsap.registerPlugin(ScrollTrigger);
+
+            // Gentle entrance for Hero Elements (run immediately on load)
+            const tl = gsap.timeline();
+            tl.from("#nav-logo", { y: -20, opacity: 0, duration: 0.5, ease: "power2.out" })
+              .from("#nav-login", { y: -20, opacity: 0, duration: 0.5, ease: "power2.out" }, "-=0.3")
+              .from("#hero-text-block", { y: 40, opacity: 0, duration: 0.8, ease: "power3.out" }, "-=0.2")
+              .from("#hero-visual", { x: 50, opacity: 0, duration: 0.8, ease: "power3.out" }, "-=0.6");
+
+            // Set initial opacity to 0 immediately to prevent any flash of content
+            gsap.set("[data-vp-card], [data-testimonial-card], [data-step-row], [data-feature-card], [data-pricing-card], #cta-section > div", { opacity: 0 });
+
+            // Scroll progress listener (register immediately)
+            const progressFill = document.getElementById('progress-fill');
+            if (progressFill) {
+                window.addEventListener('scroll', () => {
+                    const worksSection = document.getElementById('how-it-works');
+                    if (!worksSection) return;
+                    const rect = worksSection.getBoundingClientRect();
+                    const sectionHeight = worksSection.offsetHeight;
+                    const topOffset = rect.top;
+                    
+                    const denominator = sectionHeight - window.innerHeight;
+                    let percentage = 0;
+                    if (denominator > 0) {
+                        percentage = (-topOffset) / denominator;
+                        percentage = Math.max(0, Math.min(1, percentage));
                     }
+                    progressFill.style.height = `${percentage * 100}%`;
                 });
             }
-            if (i < sections.length - 1) {
-                ScrollTrigger.create({
-                    trigger: section,
-                    start: "bottom bottom",
-                    end: "bottom top",
-                    pin: true,
-                    pinSpacing: false
+
+            // Delay ScrollTrigger registration until Tailwind client-side compilation layout shifts have settled
+            setTimeout(() => {
+                // Staggered Entrance for Value Prop Cards
+                gsap.fromTo("[data-vp-card]", 
+                    { y: 40, opacity: 0 },
+                    {
+                        scrollTrigger: {
+                            trigger: "#product",
+                            start: "top 80%",
+                            toggleActions: "play none none none"
+                        },
+                        y: 0,
+                        opacity: 1,
+                        duration: 0.6,
+                        stagger: 0.2,
+                        ease: "power2.out",
+                        onComplete: () => {
+                            const cards = document.querySelectorAll("[data-vp-card]");
+                            cards.forEach(card => card.classList.add("glass-card-hover"));
+                            gsap.set("[data-vp-card]", { clearProps: "transform,opacity" });
+                        }
+                    }
+                );
+
+                // Staggered Entrance for Testimonials
+                gsap.fromTo("[data-testimonial-card]", 
+                    { y: 40, opacity: 0 },
+                    {
+                        scrollTrigger: {
+                            trigger: "#testimonials",
+                            start: "top 85%",
+                            toggleActions: "play none none none"
+                        },
+                        y: 0,
+                        opacity: 1,
+                        duration: 0.7,
+                        stagger: 0.2,
+                        ease: "power2.out",
+                        onComplete: () => {
+                            gsap.set("[data-testimonial-card]", { clearProps: "transform,opacity" });
+                        }
+                    }
+                );
+
+                // Progress Bar & Step entry animations
+                const steps = gsap.utils.toArray('[data-step-row]');
+                steps.forEach((step, i) => {
+                    gsap.fromTo(step, 
+                        { y: 50, opacity: 0 },
+                        {
+                            scrollTrigger: {
+                                trigger: step,
+                                start: "top 80%",
+                                toggleActions: "play none none none"
+                            },
+                            y: 0,
+                            opacity: 1,
+                            duration: 0.8,
+                            ease: "power2.out",
+                            onComplete: () => {
+                                gsap.set(step, { clearProps: "transform,opacity" });
+                            }
+                        }
+                    );
                 });
-            }
+
+                // Staggered Entrance for Features Grid
+                gsap.fromTo("[data-feature-card]", 
+                    { y: 35, opacity: 0 },
+                    {
+                        scrollTrigger: {
+                            trigger: "#features",
+                            start: "top 80%",
+                            toggleActions: "play none none none"
+                        },
+                        y: 0,
+                        opacity: 1,
+                        duration: 0.6,
+                        stagger: 0.15,
+                        ease: "power2.out",
+                        onComplete: () => {
+                            const cards = document.querySelectorAll("[data-feature-card]");
+                            cards.forEach(card => card.classList.add("glass-card-hover"));
+                            gsap.set("[data-feature-card]", { clearProps: "transform,opacity" });
+                        }
+                    }
+                );
+
+                // Staggered Entrance for Pricing Cards
+                gsap.fromTo("[data-pricing-card]", 
+                    { y: 50, opacity: 0 },
+                    {
+                        scrollTrigger: {
+                            trigger: "#pricing",
+                            start: "top 80%",
+                            toggleActions: "play none none none"
+                        },
+                        y: 0,
+                        opacity: 1,
+                        duration: 0.8,
+                        stagger: 0.2,
+                        ease: "power2.out",
+                        onComplete: () => {
+                            gsap.set("[data-pricing-card]", { clearProps: "transform,opacity" });
+                        }
+                    }
+                );
+
+                // Final CTA Scale Up
+                gsap.fromTo("#cta-section > div", 
+                    { scale: 0.95, opacity: 0 },
+                    {
+                        scrollTrigger: {
+                            trigger: "#cta-section",
+                            start: "top 85%"
+                        },
+                        scale: 1,
+                        opacity: 1,
+                        duration: 0.8,
+                        ease: "power3.out",
+                        onComplete: () => {
+                            gsap.set("#cta-section > div", { clearProps: "transform,scale,opacity" });
+                        }
+                    }
+                );
+
+                // Force recalculation of scroll coordinates once triggering creation is complete and layout is fully stable
+                ScrollTrigger.refresh();
+            }, 600);
         });
 
-        // GENTLE ENTRY
-        gsap.from(".glass-card", {
-            y: 30,
-            opacity: 0,
-            duration: 2,
-            stagger: 0.4,
-            ease: "power3.out"
-        });
-
-        // INITIALIZE ICONS
+        // Initialize Lucide Icons
         lucide.createIcons();
     </script>
 </body>

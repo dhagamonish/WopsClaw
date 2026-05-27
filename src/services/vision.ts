@@ -1,12 +1,12 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { env } from '../config/env.js';
 import logger from './logger.js';
-import { AstraIntent } from './ai.js';
+import { WopsclawIntent } from './ai.js';
 
 const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
 const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
 
-export async function analyzeImage(imageBuffer: Buffer, mimeType: string): Promise<AstraIntent | null> {
+export async function analyzeImage(imageBuffer: Buffer, mimeType: string): Promise<WopsclawIntent | null> {
   if (!env.GEMINI_API_KEY) {
     logger.warn('Gemini API Key missing, skipping vision analysis');
     return null;
@@ -16,12 +16,12 @@ export async function analyzeImage(imageBuffer: Buffer, mimeType: string): Promi
     logger.info('Analyzing image via Gemini Vision...');
     
     const prompt = `
-      You are Astra EA. Analyze this image and determine the user's intent.
+      You are Wopsclaw EA. Analyze this image and determine the user's intent.
       If it is an invoice, extract amount, date, and vendor.
       If it is a business card, extract name and email.
       If it is a document, summarize it.
       
-      Output ONLY valid JSON in the AstraIntent format:
+      Output ONLY valid JSON in the WopsclawIntent format:
       {
         "type": "GMAIL|CALENDAR|REMINDER|DRIVE|UNKNOWN",
         "summary": "Human summary of what you see",
@@ -49,7 +49,7 @@ export async function analyzeImage(imageBuffer: Buffer, mimeType: string): Promi
     
     // Clean JSON from markdown if present
     const cleanJson = text.replace(/```json|```/g, '').trim();
-    return JSON.parse(cleanJson) as AstraIntent;
+    return JSON.parse(cleanJson) as WopsclawIntent;
   } catch (err) {
     logger.error(err, 'Failed to analyze image with Gemini');
     return null;

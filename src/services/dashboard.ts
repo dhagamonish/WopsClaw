@@ -3,9 +3,9 @@ import { Server } from 'socket.io';
 import { createServer } from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import logger from './logger.js';
+import logger, { setLogBroadcastCallback } from './logger.js';
 import { env } from '../config/env.js';
-import { saveTokens, oauth2Client } from './google.js';
+import { saveTokens, oauth2Client, isGoogleAuthorized, getAuthUrl } from './google.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,6 +13,11 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const server = createServer(app);
 const io = new Server(server);
+
+// Register log broadcast callback to route logs to WebSockets
+setLogBroadcastCallback((level, msg, details) => {
+  broadcastLog(level, msg, details);
+});
 
 // Serve static files from the 'public' directory
 app.use(express.static(path.join(path.dirname(__dirname), '../public')));
@@ -28,7 +33,7 @@ export function startDashboard() {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Astra Command Center</title>
+        <title>Wopsclaw Command Center</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
         <style>
@@ -70,7 +75,7 @@ export function startDashboard() {
             <div id="qr" class="mb-4"></div>
             <p class="text-xs font-bold uppercase tracking-widest text-[#0050cb] pulse">Awaiting Scan...</p>
           </div>
-
+ 
           <div id="status-container" class="py-12">
             <div id="status-icon" class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <div class="w-4 h-4 bg-red-500 rounded-full animate-ping"></div>
@@ -78,9 +83,9 @@ export function startDashboard() {
             <h2 id="status-text" class="font-headline text-xl mb-1">System Offline</h2>
             <p id="status-desc" class="text-sm text-[#5f5e5e]">Neural Link not established.</p>
           </div>
-
+ 
           <div class="mt-10 pt-10 border-t border-black/5">
-            <p class="text-[10px] text-[#727687] font-bold uppercase tracking-[0.2em]">Astra Intelligence v1.0.0</p>
+            <p class="text-[10px] text-[#727687] font-bold uppercase tracking-[0.2em]">Wopsclaw Intelligence v1.0.0</p>
           </div>
         </div>
 
@@ -126,7 +131,7 @@ export function startDashboard() {
       try {
         const { tokens } = await oauth2Client.getToken(code as string);
         await saveTokens(tokens);
-        res.send('<h1>✅ Google Connected!</h1><p>Astra now has access to your Workspace. You can close this window.</p>');
+        res.send('<h1>✅ Google Connected!</h1><p>Wopsclaw now has access to your Workspace. You can close this window.</p>');
       } catch (err) {
         logger.error(err, 'OAuth callback failed');
         res.status(500).send('Authentication failed');
@@ -134,8 +139,32 @@ export function startDashboard() {
     }
   });
 
-  server.listen(env.DASHBOARD_PORT, () => {
-    logger.info(`Live Dashboard active on port \${env.DASHBOARD_PORT}`);
+  server.listen(env.DASHBOARD_PORT, async () => {
+    logger.info(`Live Dashboard active on port ${env.DASHBOARD_PORT}`);
+    
+    // Auto-open Google OAuth authorization if configured but unauthorized
+    if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_ID !== '') {
+      try {
+        const authorized = await isGoogleAuthorized();
+        if (!authorized) {
+          const authUrl = getAuthUrl();
+          logger.info(`Google Workspace integration is configured but not authorized.`);
+          
+          if (env.GOOGLE_CLIENT_ID.includes('placeholder')) {
+            logger.warn('⚠️ Google Client ID is configured with a placeholder value. Skipping browser auto-launch. Please configure real developer credentials in your .env file to use Gmail/Calendar integrations.');
+          } else {
+            logger.info(`🔗 Opening browser for Google Workspace authorization: ${authUrl}`);
+            const { exec } = await import('child_process');
+            const startCmd = process.platform === 'win32' ? 'start ""' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+            exec(`${startCmd} "${authUrl}"`);
+          }
+        } else {
+          logger.info('Google Workspace integration is authorized and active.');
+        }
+      } catch (err) {
+        logger.error(err, 'Failed to run auto-browser OAuth launch check');
+      }
+    }
   });
 }
 

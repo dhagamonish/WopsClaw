@@ -4,3 +4,4 @@ dist
 auth_info_baileys_v2
 *.png
 logs.txt
+data/

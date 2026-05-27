@@ -1,35 +1,33 @@
-import logger from './services/logger.js';
-import { env } from './config/env.js';
-import { initializeWhatsApp } from './services/whatsapp.js';
-import { startDashboard } from './services/dashboard.js';
-import { startupReminderSweep } from './services/reminders.js';
-import { state } from './services/state.js';
-import { setupProactiveTasks } from './services/proactive.js';
+#!/usr/bin/env node
+import { Command } from 'commander';
+import startCommand from './commands/start.js';
+import setupCommand from './commands/setup.js';
+import configCommand from './commands/config.js';
+import doctorCommand from './commands/doctor.js';
+import logsCommand from './commands/logs.js';
+import googleCommand from './commands/google.js';
+import versionCommand from './commands/version.js';
 
-async function main() {
-  logger.info('Astra EA starting...');
+const program = new Command();
 
-  // Start Live Dashboard
-  startDashboard();
+program
+  .name('wopsclaw')
+  .description('A WhatsApp-native personal executive assistant for solo founders.')
+  .version('1.0.0');
 
-  // Check for critical missing keys and log warnings
-  if (!env.GROQ_API_KEY) logger.warn('GROQ_API_KEY is missing. Intelligence will be disabled.');
-  if (!env.SUPABASE_URL) logger.warn('SUPABASE_URL is missing. Persistence will be disabled.');
+// Add all subcommands
+program.addCommand(startCommand);
+program.addCommand(setupCommand);
+program.addCommand(configCommand);
+program.addCommand(doctorCommand);
+program.addCommand(logsCommand);
+program.addCommand(googleCommand);
+program.addCommand(versionCommand);
 
-  // Initialize WhatsApp Bridge
-  await initializeWhatsApp();
+// If no command is provided, default to 'start'
+program.parse(process.argv);
 
-  // Run startup reminder sweep and schedule pending tasks
-  const activeSock = state.getSock();
-  if (activeSock) {
-    await startupReminderSweep(activeSock);
-    setupProactiveTasks();
-  }
-  
-  logger.info('Astra EA Bridge Active. Waiting for messages...');
+// If no arguments were provided besides the command, show help
+if (!process.argv.slice(2).length) {
+  program.outputHelp();
 }
-
-main().catch((err) => {
-  logger.error(err, 'Critical error during initialization');
-  process.exit(1);
-});

@@ -1,7 +1,13 @@
 import pino from 'pino';
-import { broadcastLog } from './dashboard.js';
 
-const logger = pino({
+let logBroadcastCallback: ((level: string, msg: string, details?: any) => void) | null = null;
+
+export function setLogBroadcastCallback(cb: typeof logBroadcastCallback | null) {
+  logBroadcastCallback = cb;
+}
+
+// Create logger instance
+const loggerInstance = pino({
   level: process.env.LOG_LEVEL || 'info',
   transport: {
     target: 'pino-pretty',
@@ -13,14 +19,27 @@ const logger = pino({
   },
   hooks: {
     logMethod(inputArgs, method) {
-      const msg = typeof inputArgs[0] === 'string' ? inputArgs[0] : inputArgs[1];
-      const details = typeof inputArgs[0] === 'object' ? inputArgs[0] : undefined;
-      const level = method.name.toUpperCase();
-      
-      broadcastLog(level, msg, details);
+      let msg = '';
+      let details = undefined;
+
+      if (typeof inputArgs[0] === 'string') {
+        msg = inputArgs[0];
+        details = inputArgs[1];
+      } else {
+        msg = (inputArgs[0] as string) || '';
+        details = inputArgs[1];
+      }
+
+      // Determine log level from method name
+      let level = method.name.toUpperCase();
+
+      if (logBroadcastCallback) {
+        logBroadcastCallback(level, msg, details);
+      }
       return method.apply(this, inputArgs as [any, ...any[]]);
     }
   }
 });
 
+const logger = loggerInstance;
 export default logger;

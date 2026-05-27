@@ -1,9 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
-import { env } from '../config/env.js';
 import logger from './logger.js';
 import { generateEmbedding } from './embeddings.js';
-
-const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
+import { insertMemory, getMemories } from './db.js';
 
 export interface Memory {
   id?: string;
@@ -15,49 +12,66 @@ export interface Memory {
   embedding?: number[];
 }
 
+function cosineSimilarity(a: number[], b: number[]): number {
+  if (a.length !== b.length || a.length === 0) return 0;
+  let dotProduct = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dotProduct += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
 export async function addMemory(memory: Memory) {
   // Generate embedding for semantic search
   const embedding = await generateEmbedding(memory.content);
   
-  const { data, error } = await supabase
-    .from('memories')
-    .insert([{ ...memory, embedding }])
-    .select()
-    .single();
+  const dbMemory = {
+    ...memory,
+    embedding: embedding && embedding.length > 0 ? JSON.stringify(embedding) : undefined
+  };
 
-  if (error) {
-    logger.error(error, 'Failed to save memory');
-    throw error;
-  }
-  return data;
+  const data = insertMemory(dbMemory);
+  
+  return {
+    ...data,
+    embedding: data.embedding ? JSON.parse(data.embedding) : []
+  };
 }
 
 export async function searchMemories(jid: string, query: string) {
   const queryEmbedding = await generateEmbedding(query);
-  
-  if (queryEmbedding.length === 0) {
-    // Fallback to text search if embedding fails
-    const { data } = await supabase
-      .from('memories')
-      .select('*')
-      .eq('user_jid', jid)
-      .ilike('content', `%${query}%`)
-      .order('created_at', { ascending: false });
-    return data || [];
+  const localMemories = getMemories(jid);
+
+  if (queryEmbedding.length === 0 || localMemories.length === 0) {
+    // Fallback to text search if embedding fails or no embeddings stored
+    const lowerQuery = query.toLowerCase();
+    const data = localMemories
+      .filter(m => m.content.toLowerCase().includes(lowerQuery))
+      .sort((a, b) => new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime());
+    return data.slice(0, 5);
   }
 
-  // Use Vector Similarity Search (RPC)
-  const { data, error } = await supabase.rpc('match_memories', {
-    query_embedding: queryEmbedding,
-    match_threshold: 0.5, // 50% similarity
-    match_count: 5,
-    p_user_jid: jid
-  });
+  // Calculate similarity for local memories
+  const scored = localMemories
+    .map(m => {
+      let similarity = 0;
+      if (m.embedding) {
+        try {
+          const emb = JSON.parse(m.embedding);
+          similarity = cosineSimilarity(queryEmbedding, emb);
+        } catch (err) {
+          logger.warn(err, 'Failed to parse stored memory embedding');
+        }
+      }
+      return { ...m, similarity };
+    })
+    .filter(m => m.similarity >= 0.5) // 50% similarity threshold
+    .sort((a, b) => b.similarity - a.similarity);
 
-  if (error) {
-    logger.error(error, 'Vector search failed, falling back to text search');
-    return [];
-  }
-  
-  return data;
+  return scored.slice(0, 5);
 }

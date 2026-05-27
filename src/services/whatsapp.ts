@@ -2,25 +2,27 @@ import {
   DisconnectReason, 
   fetchLatestBaileysVersion,
   WASocket,
-  downloadMediaMessage
+  downloadMediaMessage,
+  useMultiFileAuthState
 } from '@whiskeysockets/baileys';
 import makeWASocket from '@whiskeysockets/baileys';
 import { Boom } from '@hapi/boom';
 import qrcode from 'qrcode-terminal';
+import path from 'path';
 import logger from './logger.js';
 import { env } from '../config/env.js';
 import { parseIntent, processVoiceNote } from './ai.js';
 import { state, SessionAction } from './state.js';
 import { addReminder, scheduleReminder, startupReminderSweep } from './reminders.js';
-import { astraGmail, astraCalendar, astraDrive } from './google.js';
-import { useSupabaseAuthState } from './auth.js';
+import { wopsclawGmail, wopsclawCalendar, wopsclawDrive } from './google.js';
 import { addMemory, searchMemories } from './memory.js';
 import { analyzeImage } from './vision.js';
 import { checkRateLimit } from './limiter.js';
 import { broadcastQR, broadcastConnectionOpen } from './dashboard.js';
 
 export async function initializeWhatsApp() {
-  const { state: authState, saveCreds } = await useSupabaseAuthState('astra_production_v1');
+  const sessionDir = path.resolve('data/whatsapp_session');
+  const { state: authState, saveCreds } = await useMultiFileAuthState(sessionDir);
   const { version } = await fetchLatestBaileysVersion();
 
   logger.info({ version }, 'Starting WhatsApp Socket');
@@ -73,12 +75,36 @@ export async function initializeWhatsApp() {
   sock.ev.on('messages.upsert', async (m) => {
     if (m.type === 'notify') {
       for (const msg of m.messages) {
-        const keyString = JSON.stringify(msg.key);
-        const isFromOwner = keyString.includes(env.WA_PHONE_NUMBER) || keyString.includes(env.AUTHORIZED_USER_NUMBER) || keyString.includes('10527669489749');
-        
-        if (!isFromOwner || msg.key.fromMe) continue;
+        const remoteJid = msg.key.remoteJid;
+        if (!remoteJid) continue;
 
         let text = msg.message?.conversation || msg.message?.extendedTextMessage?.text || '';
+
+        const ownJid = sock.user?.id ? sock.user.id.split(':')[0] + '@s.whatsapp.net' : null;
+        let isCommand = false;
+
+        if (msg.key.fromMe) {
+          // Self-conversation: remoteJid is our own JID, and the text doesn't start with bot emojis
+          if (ownJid && remoteJid === ownJid) {
+            const isBotReply = /^[🚨🧠🕵️‍♂️✅🤔⚙️❌🌅]/.test(text.trim());
+            if (!isBotReply) {
+              isCommand = true;
+            }
+          }
+        } else {
+          // Message sent from someone else: check if it matches the authorized owner
+          const cleanJid = remoteJid.split('@')[0];
+          const authorizedNumber = env.AUTHORIZED_USER_NUMBER;
+          
+          if (authorizedNumber && cleanJid === authorizedNumber) {
+            isCommand = true;
+          } else if (ownJid && remoteJid === ownJid) {
+            // Also accept if sent from another of our own linked devices to self-chat
+            isCommand = true;
+          }
+        }
+
+        if (!isCommand) continue;
         
         // Handle Images
         if (!text && msg.message?.imageMessage) {
@@ -136,9 +162,9 @@ async function handleIntent(sock: any, msg: any, intent: any, buffer?: Buffer, m
   if (intent.type === 'MEMORY_QUERY') {
     const memories = await searchMemories(msg.key.remoteJid!, intent.summary);
     if (memories.length === 0) {
-      await sock.sendMessage(msg.key.remoteJid!, { text: `🧐 *Astra Recall*\n\nI couldn't find any specific memories matching that query.` });
+      await sock.sendMessage(msg.key.remoteJid!, { text: `🧐 *Wopsclaw Recall*\n\nI couldn't find any specific memories matching that query.` });
     } else {
-      let response = `🧠 *Astra Recall: Found ${memories.length} matches*\n`;
+      let response = `🧠 *Wopsclaw Recall: Found ${memories.length} matches*\n`;
       memories.forEach((m: any, i: number) => {
         const date = m.created_at ? new Date(m.created_at).toLocaleDateString() : 'Recent';
         response += `\n${i+1}. ${m.content} _(${date})_`;
@@ -161,7 +187,7 @@ async function handleIntent(sock: any, msg: any, intent: any, buffer?: Buffer, m
   }
 
   if (intent.type === 'CLARIFY') {
-    await sock.sendMessage(msg.key.remoteJid!, { text: `🤔 *Astra Needs Clarity*\n\n${intent.summary}` });
+    await sock.sendMessage(msg.key.remoteJid!, { text: `🤔 *Wopsclaw Needs Clarity*\n\n${intent.summary}` });
     return;
   }
 
@@ -172,7 +198,7 @@ async function handleIntent(sock: any, msg: any, intent: any, buffer?: Buffer, m
     const actionsWithMedia = actions.map((a: any) => ({ ...a, buffer, mimeType }));
     state.setSession(msg.key.remoteJid!, actionsWithMedia);
     
-    let menu = `🕵️‍♂️ *Astra Intelligence Hub*\n\n${intent.summary}\n\n*What should I do?*\n`;
+    let menu = `🕵️‍♂️ *Wopsclaw Intelligence Hub*\n\n${intent.summary}\n\n*What should I do?*\n`;
     logger.info({ actions: intent.suggested_actions }, 'Rendering Action Menu');
     actions.forEach((a: any, index: number) => {
       const id = a.id || a.option_id || (index + 1).toString();
@@ -183,7 +209,7 @@ async function handleIntent(sock: any, msg: any, intent: any, buffer?: Buffer, m
     await sock.sendMessage(msg.key.remoteJid!, { text: menu });
   } else {
     // Default fallback
-    await sock.sendMessage(msg.key.remoteJid!, { text: `✅ *Astra Understood:*\n${intent.summary}` });
+    await sock.sendMessage(msg.key.remoteJid!, { text: `✅ *Wopsclaw Understood:*\n${intent.summary}` });
   }
 }
 
@@ -193,9 +219,9 @@ async function executeAction(sock: any, msg: any, action: SessionAction) {
     
     let result = '';
     if (action.type === 'GMAIL') {
-      result = await astraGmail(action.data.query, action.data.action, action.data);
+      result = await wopsclawGmail(action.data.query, action.data.action, action.data);
     } else if (action.type === 'CALENDAR') {
-      result = await astraCalendar(action.data.summary, action.data.action, action.data);
+      result = await wopsclawCalendar(action.data.summary, action.data.action, action.data);
     } else if (action.type === 'REMINDER') {
       const reminder = await addReminder({
         user_jid: msg.key.remoteJid!,
@@ -207,8 +233,8 @@ async function executeAction(sock: any, msg: any, action: SessionAction) {
       result = 'Stoic success: Reminder set.';
     } else if (action.type === 'DRIVE') {
       if (!action.buffer) throw new Error('No media found to upload');
-      const fileName = action.data.fileName || `Astra_Upload_${Date.now()}.jpg`;
-      const link = await astraDrive(fileName, action.mimeType || 'image/jpeg', action.buffer);
+      const fileName = action.data.fileName || `Wopsclaw_Upload_${Date.now()}.jpg`;
+      const link = await wopsclawDrive(fileName, action.mimeType || 'image/jpeg', action.buffer);
       result = `File successfully vaulted in Google Drive!\n🔗 View: ${link}`;
     }
 

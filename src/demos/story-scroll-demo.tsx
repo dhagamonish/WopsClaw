@@ -82,7 +82,7 @@ export default function FlowArtDefaultDemo() {
         </div>
         <hr className="my-[2vw] border-none border-t border-black/10" />
         <p className="mt-auto max-w-[50ch] text-[clamp(1rem,2.5vw,2rem)] font-normal leading-relaxed">
-          Take control of your execution. Join Astra and let&apos;s shape the future of industrial intelligence together.
+          Take control of your execution. Join Wopsclaw and let&apos;s shape the future of industrial intelligence together.
         </p>
       </FlowSection>
     </FlowArt>
