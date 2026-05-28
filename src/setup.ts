@@ -1,8 +1,11 @@
-import fs from 'fs';
-import path from 'path';
-import readline from 'readline/promises';
+import { Command } from 'commander';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as readline from 'readline/promises';
 import { stdin as input, stdout as output } from 'process';
+import dotenv from 'dotenv';
 
+// Helper function to parse existing .env file
 export function parseDotenv(): Record<string, string> {
   const defaults: Record<string, string> = {};
   if (!fs.existsSync('.env')) return defaults;
@@ -20,12 +23,14 @@ export function parseDotenv(): Record<string, string> {
   return defaults;
 }
 
+// Helper function to prompt user with readline
 async function ask(rl: readline.Interface, question: string, defaultValue: string = ''): Promise<string> {
   const displayDefault = defaultValue ? ` \x1b[90m[${defaultValue}]\x1b[0m` : '';
   const answer = await rl.question(`\x1b[36m${question}${displayDefault}:\x1b[0m `);
   return answer.trim() || defaultValue;
 }
 
+// Inline Google OAuth helper (simplified for setup)
 async function runInlineGoogleAuth(
   rl: readline.Interface,
   clientId: string,
@@ -196,7 +201,7 @@ export async function runSetupWizard(force: boolean = false): Promise<boolean> {
 =======================================================\x1b[0m
 Welcome to your self-hosted executive assistant.
 This wizard will set up your local environment (.env file).
-Existing configurations will be kept as defaults (press \x1b[33mEnter\x1b[0m to accept).
+Existing configurations will be kept as defaults (press \x1b[33mEnter\x1b[0m to accept.
 `);
 
   const rl = readline.createInterface({ input, output });
@@ -303,7 +308,7 @@ Existing configurations will be kept as defaults (press \x1b[33mEnter\x1b[0m to 
     // 5. Google Workspace integrations
     console.log(`\n\x1b[33m--- Optional Integrations (Google Calendar & Gmail) ---\x1b[0m`);
     const runGoogleSetup = await ask(rl, 'Configure Google Workspace Integration? (y/n)', currentEnv.GOOGLE_CLIENT_ID ? 'y' : 'n');
-    
+
     let googleClientId = currentEnv.GOOGLE_CLIENT_ID || '';
     let googleClientSecret = currentEnv.GOOGLE_CLIENT_SECRET || '';
     let googleRedirectUri = currentEnv.GOOGLE_REDIRECT_URI || 'http://localhost:3000/oauth2callback';
@@ -395,3 +400,26 @@ if (process.argv[1] && (process.argv[1].endsWith('setup.ts') || process.argv[1].
     else process.exit(1);
   });
 }
+
+export default new Command('setup')
+  .alias('onboard')
+  .description('Run the interactive setup wizard to configure Wopsclaw EA')
+  .option('-f, --force', 'Force run setup even if already configured')
+  .action(async (options) => {
+    try {
+      console.log('Starting setup wizard...');
+      const setupRan = await runSetupWizard(options.force);
+      if (setupRan) {
+        console.log('Reloading environment configurations...');
+        dotenv.config({ override: true });
+        console.log('\n\x1b[32m✔ Setup completed successfully!\x1b[0m');
+        console.log('You can now run \x1b[33mwopsclaw start\x1b[0m to launch the assistant.');
+      } else {
+        console.log('\n\x1b[33mℹ Setup skipped. Use --force to run anyway.\x1b[0m');
+      }
+    } catch (err) {
+      const error = err as Error;
+      console.error('\n\x1b[31m✘ Setup failed:', error.message);
+      process.exit(1);
+    }
+  });

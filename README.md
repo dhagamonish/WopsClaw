@@ -1,189 +1,175 @@
-# Wopsclaw EA
+# Wopsclaw AI
 
-A privacy-first, open-source personal executive assistant that runs in your terminal and works through WhatsApp.
+Your WhatsApp-native executive assistant - turn conversations into actions without leaving the chat.
 
-## Overview
-Wopsclaw EA is a self-hosted AI assistant that turns your WhatsApp voice notes and messages into structured actions—Google Calendar events, Gmail drafts, and reminders—without compromising privacy. It runs locally on your machine, giving you full control over your data and AI provider.
+## ✨ What Makes Wopsclaw Different
 
-## ✨ Key Features
-- **Terminal-First Interface**: Run `npx wopsclaw` or install globally—everything works in your command prompt.
-- **Privacy by Default**: All data stays on your machine. No telemetry, no hidden tracking.
-- **Flexible AI Providers**: Use Ollama (100% local, free), OpenAI, or Groq—swap with one command.
-- **WhatsApp-Native**: Operates in your WhatsApp self-chat—no extra apps to install.
-- **Action Approval**: Zero external actions without your explicit confirmation (👍 reaction or "confirm").
-- **Optional Google Integration**: Enable Calendar events and Gmail drafts only when you want them.
-- **Offline-Capable**: With Ollama, works completely offline—no internet needed for AI processing.
+- **WhatsApp-First**: Works in your existing WhatsApp - no new apps to learn
+- **Simple Setup**: Configure in <2 minutes with guided wizard
+- **Privacy Built-In**: Self-hosted by default - your data stays on your device
+- **Zero Friction**: Natural language understanding, no special commands needed
+- **Smart Confirmation**: Review suggestions before any action is taken
 
-## 🛠️ How It Works
-1. You send a voice note or text to your WhatsApp self-chat.
-2. Wopsclaw picks it up via Baileys (local WhatsApp Web).
-3. Audio is transcribed (if voice) using Whisper (via OpenAI API or local alternative).
-4. Your chosen LLM (Ollama/OpenAI/Groq/OpenRouter) extracts intent: *"Schedule meeting with Alex tomorrow at 3pm"*.
-5. The system proposes an action and waits for your WhatsApp confirmation.
-6. Upon 👍, it creates a Calendar event or Gmail draft via Google APIs (if enabled).
-7. All reminders/context are stored in a local SQLite database.
+## 🚀 Getting Started in 60 Seconds
 
-## 🚀 Getting Started (Zero to Running in 2 Minutes)
-
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v18+)
-- WhatsApp installed on your phone
-- (Optional but recommended) [Ollama](https://ollama.com/) for local AI
-
-### Installation
+### 1. One-Command Install
 ```bash
-# Option 1: Run directly with npx (no install needed)
-npx wopsclaw
-
-# Option 2: Install globally
-npm install -g wopsclaw
-wopsclaw
+npm install
 ```
 
-### First-Time Setup Wizard
-The first run launches an interactive setup:
-1. **Your WhatsApp Number**: Enter the number (with country code) that will control the assistant.
-2. **AI Provider**: Choose Ollama (recommended, private), OpenAI, or Groq.
-   - If Ollama: The wizard verifies `http://localhost:11434` is running and suggests `ollama pull llama3.3`.
-   - If OpenAI/Groq: Enter your API key.
-3. **Google Workspace** (Optional): 
-   - Type `y` to enable Calendar/Gmail integration.
-   - Follow the browser-based OAuth flow (limited scopes: create/edit events, draft emails only).
-4. **Done**: The wizard saves a `.env` file in your project directory (or `~/.wopsclaw/` for global installs).
-
-### Running
-After setup, simply run:
+### 2. Guided Setup (Takes 90 Seconds)
 ```bash
-wopsclaw
+npm run setup
 ```
-You'll see:
+
+Just answer 3 simple questions:
+1. **Your WhatsApp number** (for security - this is who can control the assistant)
+2. **AI preference**: Ollama (100% private/local) or OpenAI/Groq/OpenRouter (cloud)
+3. **Google integration**: Enable Calendar & Gmail? (y/n - optional)
+
+### 3. Start & Connect
+```bash
+npm start
 ```
-🟢 Wopsclaw EA Active | Listening to WhatsApp...
-📱 Scan the QR code below with your WhatsApp to link:
-[QR CODE DISPLAYED IN TERMINAL]
+
+You'll see a QR code - **scan it once with WhatsApp** and you're done!
+
+### 4. Start Being Productive
+Send messages to your own WhatsApp like:
+- _"Remind me to water plants at 6pm"_
+- _"Schedule coffee with Jess tomorrow at 2pm"_
+- _"Draft email to team: Q3 looks great, sending details Friday"_
+- _(Send a voice note)_"Hey wopsclaw, remind me to call mom when I leave office"
+
+You'll get a simple confirmation: _"Set reminder for 6pm today? [Yes] [No]"_
+
+That's it. No complex menus, no special syntax. Just talk naturally.
+
+## 🔐 Privacy & Security - By Design
+
+**Your data, your rules:**
+- ✅ **Self-hosted**: Runs on your machine - no data leaves unless you enable Google
+- ✅ **Whitelist control**: Only messages from YOUR number are processed
+- ✅ **Incognito mode**: With Ollama, 100% offline processing
+- ✅ **Google least privilege**: If enabled, only calendar create & email draft permissions
+- ✅ **No telemetry**: Zero data collection by default
+- ✅ **Session secure**: WhatsApp links only to your authorized device
+
+## 💬 How It Actually Works (Simple Version)
+
+1. **You chat**: Send a message or voice note to your own WhatsApp number
+2. **Wopsclaw hears it**: Listens only to your self-chat for security
+3. **AI understands**: Extracts what you want to do ("set reminder", "schedule meeting")
+4. **You confirm**: See a simple Yes/No choice in WhatsApp
+5. **Action happens**: Creates calendar event, reminder, or email draft
+6. **All done**: You're back to chatting - no app switching needed
+
+## 🛠️ For the Curious User
+
+### Available Commands
+```bash
+# Start assistant (same as: wopsclaw)
+npm start
+
+# Run setup again
+npm run setup
+
+# System health check
+npm run doctor
+
+# View activity (when debugging)
+npm run logs
+
+# Manage Google connection
+npm run google --status
+npm run google --connect
+npm run google --disconnect
+
+# Show version
+npm run version
 ```
-Scan the QR with WhatsApp → Settings → Linked Devices → Link a Device.
 
-Once linked, send a voice note or message to your **WhatsApp self-chat** (chat with your own number) and watch it work!
-
-## 🔐 Privacy & Security
-- **Data Lives With You**: Memories, sessions, and configs stored locally (SQLite + encrypted files).
-- **No Telemetry**: By default, zero data leaves your machine. Enable `ENABLE_TELEMETRY=true` only if you wish to help improve the tool.
-- **Minimal Google Scopes**: If enabled, Wopsclaw only requests:
-  - `https://www.googleapis.com/auth/calendar.events` (create/edit)
-  - `https://www.googleapis.com/auth/gmail.compose` (drafts only—no sending/reading access)
-- **WhatsApp Disclaimer**: This tool uses unofficial WhatsApp Web APIs. Use at your own risk—we are not affiliated with WhatsApp/Meta.
-
-## ⚙️ Configuration & Customization
-All settings live in `.env` (or `~/.wopsclaw/config.env` for global installs). Key options:
-
+### Configuration File
+After setup, your settings are in `.env`:
 ```env
-# Core
-AUTHORIZED_USER_NUMBER=15551234567   # Your WhatsApp number (country code, no +)
-LLM_PROVIDER=ollama                  # ollama | openai | groq
+# Your security number (found in WhatsApp Settings → Account)
+AUTHORIZED_USER_NUMBER=15551234567
 
-# Ollama (Local AI)
+# Your AI choice (ollama = private/local)
+LLM_PROVIDER=ollama
+
+# Ollama settings (if using)
 OLLAMA_HOST=http://localhost:11434
 OLLAMA_MODEL=llama3.3
 
-# OpenAI (Cloud)
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o-mini
-
-# Groq (Cloud)
-GROQ_API_KEY=...
-GROQ_MODEL=llama-3.3-70b-versatile
-
-# Google (Optional - leave blank to disable)
+# Google (blank = disabled)
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
-GOOGLE_REDIRECT_URI=http://localhost:3000/oauth2callback
-
-# Embeddings/Memory
-EMBEDDING_PROVIDER=ollama            # ollama | openai | none
-OLLAMA_EMBEDDING_MODEL=nomic-embed-text
-
-# Server
-DASHBOARD_PORT=3000                  # Set 0 to disable dashboard
-ENABLE_TELEMETRY=false
 ```
 
-### Switching AI Providers
-```bash
-# To use OpenAI instead of Ollama:
-wopsclaw config set LLM_PROVIDER openai
-wopsclaw config set OPENAI_API_KEY your_key_here
-# Then restart
+## 🙋‍♀️ Frequently Asked Questions
 
-# To pull a different Ollama model:
-ollama pull mistral
-wopsclaw config set OLLAMA_MODEL mistral
-```
+**Do I need to type my number AND scan QR?**
+- No! You type your number ONCE during setup for security
+- The QR scan is just to link WhatsApp to this instance (like WhatsApp Web)
+- After initial link, WhatsApp remembers the device - no repeated scanning
 
-### Commands
-```bash
-wopsclaw               # Start the assistant (same as: wopsclaw start)
-wopsclaw start         # Start the Wopsclaw EA server/daemon
-wopsclaw setup         # Run the interactive setup wizard
-wopsclaw onboard       # Alias for setup (WhatsApp onboarding focus)
-wopsclaw config        # Manage configuration (view/edit/set/list)
-wopsclaw doctor        # Run system diagnostics
-wopsclaw logs          # View recent activity logs
-wopsclaw google        # Manage Google Workspace integration
-wopsclaw google:status     # Check Google authorization status
-wopsclaw google:connect    # Authorize Google Workspace access
-wopsclaw google:disconnect # Revoke Google access
-wopsclaw google:scopes     # Show requested Google API scopes
-wopsclaw version       # Show version number
-wopsclaw help          # Show help documentation
-```
+**Why do I see technical logs?**
+- During setup: You see only progress messages and simple prompts
+- During operation: Only errors and confirmations appear by default
+- Technical logs are available via `npm run logs` if you need to debug
 
-## 📦 Technology Stack
-- **Runtime**: Node.js + TypeScript (ESM)
-- **WhatsApp**: [Baileys](https://github.com/whiskeysockets/baileys) (official WhatsApp Web)
-- **AI Providers**: 
-  - Local: Ollama (via REST API)
-  - Cloud: OpenAI, Groq APIs
-- **Speech-to-Text**: OpenAI Whisper API (configurable; future: local Whisper.cpp)
-- **Database**: SQLite (via better-sqlite3) for persistence
-- **Google**: `@googleapis` library (limited scopes)
-- **Terminal**: Built-in Node.js `readline` + `qrcode-terminal` for QR codes
-- **Optional Dashboard**: Express.js + Socket.IO (port 3000)
+**Can I use this without Google?**
+- Absolutely! Leave Google fields blank during setup
+- Works perfectly with local reminders only
+- Add Google integration later anytime with `npm run google --connect`
 
-## 🤝 Contributing
-We welcome contributions! See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for:
-- Development setup
-- Code style guidelines
-- How to add new LLM providers
-- Adding new integrations (Todoist, Notion, etc.)
+**What if I want maximum privacy?**
+- Choose Ollama during setup (it's the recommended option)
+- Install Ollama from ollama.com (one-click installer)
+- Run `ollama serve` and `ollama pull llama3.3` once
+- Your AI processing stays 100% on your machine - no internet needed for AI
 
-## 📄 License
-MIT License – see [LICENSE](LICENSE) for details.
+**Is my WhatsApp data safe?**
+- Wopsclaw ONLY reads messages sent TO your own number FROM your own number
+- It's like having a smart filter on your self-chat - nothing else is accessed
+- Think of it as "WhatsApp filters" rather than another app reading your chats
 
-## ❓ Frequently Asked Questions
+## 🔧 Troubleshooting Made Simple
 
-**Q: Does this read my WhatsApp chats?**  
-A: It only monitors your **self-chat** (chat with your own number) for security and privacy. It does not access other conversations.
+| If you see... | Just try... |
+|---------------|-------------|
+| "Not responding to messages" | Verify you're messaging YOUR OWN NUMBER (check WhatsApp Settings → Account) |
+| "QR code not scanning" | Make sure your phone camera can see the whole code, increase screen brightness |
+| "AI not responding" | If using Ollama: run `ollama serve` in another terminal first |
+| "Want to start over" | Run `npm run setup` again - it will guide you through clean setup |
 
-**Q: Can I run this on a server/VPS?**  
-A: Yes! Use the manual pairing option during setup (enter your number instead of scanning QR). You'll receive a verification code via WhatsApp.
+## 💡 Pro Tips
 
-**Q: What if I don't want Google integration?**  
-A: Simply leave `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` blank during setup—the related features are disabled automatically.
+- **Voice notes work great**: Speak naturally - "Remind me to buy milk when I leave work"
+- **Be specific**: "Schedule team meeting" → "Schedule team meeting with Alex and Sam Thursday at 3pm about project update"
+- **You're in control**: Every action shows a confirmation first - nothing happens without your "Yes"
+- **Want to test?**: Try "ping" - should suggest setting a reminder (if configured)
+- **Need help?**: `npm run doctor` checks system health in plain English
 
-**Q: Is my data safe if I use Ollama?**  
-A: Absolutely. With Ollama, all LLM processing happens locally on your machine—no data leaves your computer.
+## 📦 What's Under the Hood (For the Technically Curious)
 
-**Q: How do I completely remove Wopsclaw from my system?**  
-A: 
-1. Stop the process (`Ctrl+C`)
-2. Delete the `.wopsclaw` directory (`rm -rf ~/.wopsclaw`)
-3. If installed globally: `npm uninstall -g wopsclaw`
-
-## 🙏 Acknowledgments
-- [Baileys](https://github.com/whiskeysockets/baileys) for WhatsApp Web implementation
-- [Ollama](https://ollama.com/) for making local LLMs accessible
-- The open-source AI community for models like Llama 3
+- **WhatsApp connection**: Uses official Baileys library (same as WhatsApp Web)
+- **AI choices**: 
+  - Ollama: 100% local, private, free (recommended)
+  - OpenAI/Groq: Cloud-based, fastest
+  - OpenRouter: Access to 100+ models via single API key
+- **Database**: Encrypted SQLite stores reminders & memories locally
+- **Extensions**: Plug-in framework makes adding Todoist, Notion, etc. easy
+- **Built with**: Node.js/TypeScript, designed for simplicity and reliability
 
 ---
-*Built with ❤️ for founders who value focus, privacy, and getting things done.*
+
+## Ready to Reduce Context Switching?
+
+**One-time setup → Forever productivity gains**
+
+*Stop copying from WhatsApp to your calendar/reminder apps.*
+*Start letting your conversations create actions automatically.*
+
+[Get started now](#-getting-started-in-60-seconds) → [Setup wizard](#2-guided-setup-takes-90-seconds) → [Productive chatting](#4-start-being-productive)

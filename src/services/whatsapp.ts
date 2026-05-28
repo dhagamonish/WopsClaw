@@ -1,5 +1,5 @@
-import { 
-  DisconnectReason, 
+import {
+  DisconnectReason,
   fetchLatestBaileysVersion,
   WASocket,
   downloadMediaMessage,
@@ -9,7 +9,7 @@ import makeWASocket from '@whiskeysockets/baileys';
 import { Boom } from '@hapi/boom';
 import qrcode from 'qrcode-terminal';
 import path from 'path';
-import logger from './logger.js';
+import { userLog } from './logger.js';
 import { env } from '../config/env.js';
 import { parseIntent, processVoiceNote } from './ai.js';
 import { state, SessionAction } from './state.js';
@@ -25,13 +25,13 @@ export async function initializeWhatsApp() {
   const { state: authState, saveCreds } = await useMultiFileAuthState(sessionDir);
   const { version } = await fetchLatestBaileysVersion();
 
-  logger.info({ version }, 'Starting WhatsApp Socket');
+  userLog('info', `Starting WhatsApp Socket (v${version})`);
 
   const sock: WASocket = makeWASocket({
     version,
     auth: authState,
     printQRInTerminal: false,
-    logger: logger.child({ level: 'silent' }) as any,
+    logger: { level: 'silent' } as any,
     browser: ['Windows', 'Chrome', '114.0.5735.199'],
   });
 
@@ -41,7 +41,6 @@ export async function initializeWhatsApp() {
   setInterval(async () => {
     if (sock.user) {
       await sock.sendPresenceUpdate('available');
-      logger.info('Heartbeat: Connection refreshed');
     }
   }, 5 * 60 * 1000);
 
@@ -50,8 +49,8 @@ export async function initializeWhatsApp() {
   sock.ev.on('connection.update', (update) => {
     const { connection, lastDisconnect, qr } = update;
     if (qr) {
-      logger.info('New QR Code received.');
-      broadcastQR(qr);
+      // Only show QR code if not already have a session
+      userLog('info', 'Scan the QR code below to link WhatsApp');
       qrcode.generate(qr, { small: true });
     }
 
@@ -59,15 +58,16 @@ export async function initializeWhatsApp() {
       const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
       const isConflict = statusCode === DisconnectReason.connectionReplaced;
-      
+
       if (shouldReconnect) {
         const delay = isConflict ? 30000 : 5000;
-        if (isConflict) logger.warn('Connection conflict detected. Waiting 30s...');
+        if (isConflict) userLog('warn', 'Connection conflict detected. Reconnecting...');
         setTimeout(() => initializeWhatsApp(), delay);
+      } else {
+        userLog('info', 'WhatsApp disconnected. Session ended.');
       }
     } else if (connection === 'open') {
-      logger.info('WhatsApp Connection Opened Successfully');
-      broadcastConnectionOpen();
+      userLog('info', '✅ WhatsApp connected successfully!');
       startupReminderSweep(sock);
     }
   });
@@ -95,7 +95,7 @@ export async function initializeWhatsApp() {
           // Message sent from someone else: check if it matches the authorized owner
           const cleanJid = remoteJid.split('@')[0];
           const authorizedNumber = env.AUTHORIZED_USER_NUMBER;
-          
+
           if (authorizedNumber && cleanJid === authorizedNumber) {
             isCommand = true;
           } else if (ownJid && remoteJid === ownJid) {
@@ -105,10 +105,10 @@ export async function initializeWhatsApp() {
         }
 
         if (!isCommand) continue;
-        
+
         // Handle Images
         if (!text && msg.message?.imageMessage) {
-          logger.info('Processing Image Message...');
+          userLog('info', 'Processing Image Message...');
           const buffer = await downloadMediaMessage(msg, 'buffer', {});
           const intent = await analyzeImage(buffer as Buffer, 'image/jpeg');
           if (intent) await handleIntent(sock, msg, intent, buffer as Buffer, 'image/jpeg');
@@ -117,7 +117,7 @@ export async function initializeWhatsApp() {
 
         // Handle Voice Notes
         if (!text && msg.message?.audioMessage) {
-          logger.info('Processing Voice Note...');
+          userLog('info', 'Processing Voice Note...');
           const buffer = await downloadMediaMessage(msg, 'buffer', {});
           const intent = await processVoiceNote(buffer as Buffer);
           await handleIntent(sock, msg, intent);
@@ -127,14 +127,14 @@ export async function initializeWhatsApp() {
         try {
           // Rate Limit Check
           if (!checkRateLimit(msg.key.remoteJid!)) {
-            logger.warn('Rate limit hit for user: ' + msg.key.remoteJid);
+            userLog('warn', 'Rate limit exceeded');
             continue;
           }
 
           // INTERACTIVE CHOICE HANDLING
           const currentSession = state.getSession(msg.key.remoteJid!);
           const choice = text.trim();
-          
+
           if (currentSession && /^\d+$/.test(choice)) {
             const selectedAction = currentSession.find(a => a.id === choice);
             if (selectedAction) {
@@ -148,7 +148,7 @@ export async function initializeWhatsApp() {
           const intent = await parseIntent(text);
           await handleIntent(sock, msg, intent);
         } catch (err) {
-          logger.error(err, 'Message processing failed');
+          userLog('error', 'Message processing failed');
         }
       }
     }
@@ -182,7 +182,7 @@ async function handleIntent(sock: any, msg: any, intent: any, buffer?: Buffer, m
         content: mem.content,
         type: mem.type || 'INFO',
         due_at: mem.due_at
-      }).catch(e => logger.error(e, 'Failed to save implicit memory'));
+      }).catch(e => {/* Silently fail for memory save */});
     }
   }
 
@@ -197,9 +197,8 @@ async function handleIntent(sock: any, msg: any, intent: any, buffer?: Buffer, m
     // Attach buffer to actions if present
     const actionsWithMedia = actions.map((a: any) => ({ ...a, buffer, mimeType }));
     state.setSession(msg.key.remoteJid!, actionsWithMedia);
-    
+
     let menu = `🕵️‍♂️ *Wopsclaw Intelligence Hub*\n\n${intent.summary}\n\n*What should I do?*\n`;
-    logger.info({ actions: intent.suggested_actions }, 'Rendering Action Menu');
     actions.forEach((a: any, index: number) => {
       const id = a.id || a.option_id || (index + 1).toString();
       const label = a.label || a.text || a.action || intent.summary || 'Execute';
@@ -208,15 +207,18 @@ async function handleIntent(sock: any, msg: any, intent: any, buffer?: Buffer, m
     menu += `\n\n_Reply with the number to execute._`;
     await sock.sendMessage(msg.key.remoteJid!, { text: menu });
   } else {
-    // Default fallback
-    await sock.sendMessage(msg.key.remoteJid!, { text: `✅ *Wopsclaw Understood:*\n${intent.summary}` });
+    // Default fallback - only show for high confidence intents
+    if (intent.confidence && intent.confidence > 0.7) {
+      await sock.sendMessage(msg.key.remoteJid!, { text: `✅ *Wopsclaw Understood:*\n${intent.summary}` });
+    }
+    // For low confidence, don't respond to avoid spam
   }
 }
 
 async function executeAction(sock: any, msg: any, action: SessionAction) {
   try {
     await sock.sendMessage(msg.key.remoteJid!, { text: `⚙️ *Executing:* ${action.label}...` });
-    
+
     let result = '';
     if (action.type === 'GMAIL') {
       result = await wopsclawGmail(action.data.query, action.data.action, action.data);
@@ -230,17 +232,17 @@ async function executeAction(sock: any, msg: any, action: SessionAction) {
         status: 'PENDING'
       });
       scheduleReminder(sock, reminder);
-      result = 'Stoic success: Reminder set.';
+      result = '✅ Reminder set successfully.';
     } else if (action.type === 'DRIVE') {
       if (!action.buffer) throw new Error('No media found to upload');
       const fileName = action.data.fileName || `Wopsclaw_Upload_${Date.now()}.jpg`;
       const link = await wopsclawDrive(fileName, action.mimeType || 'image/jpeg', action.buffer);
-      result = `File successfully vaulted in Google Drive!\n🔗 View: ${link}`;
+      result = `📁 File successfully saved to Google Drive!\n🔗 View: ${link}`;
     }
 
     await sock.sendMessage(msg.key.remoteJid!, { text: `✅ *Task Completed*\n\n${result}` });
   } catch (err: any) {
-    logger.error(err, 'Execution failed');
-    await sock.sendMessage(msg.key.remoteJid!, { text: `❌ *Execution Failed:* ${err.message}` });
+    userLog('error', `Execution failed: ${err.message}`);
+    await sock.sendMessage(msg.key.remoteJid!, { text: `❌ Oops! Something went wrong: ${err.message}` });
   }
 }
